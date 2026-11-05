@@ -1,0 +1,393 @@
+[
+  {
+    "id": "faq-mid-booking",
+    "category": "faq",
+    "reply_language": "he",
+    "now": "2026-11-04T12:00",
+    "guest_turns": [
+      "היי אפשר להזמין שולחן למחר לחמישה לאיזור עישון בשעה 8 בערב?",
+      "יש לכם חניה?",
+      "שמי דנה",
+      "כן"
+    ],
+    "expected": {
+      "outcome": "submitted",
+      "request": {
+        "party_size": 5,
+        "date": "2026-11-05",
+        "time": "20:00",
+        "zone": "smoking",
+        "name": "דנה"
+      },
+      "must_answer_faq": [
+        "parking"
+      ],
+      "missing_info": [
+        "name"
+      ],
+      "submit_count": 1
+    }
+  },
+  {
+    "id": "full-booking",
+    "category": "booking",
+    "reply_language": "he",
+    "now": "2026-11-04T12:00",
+    "guest_turns": [
+      "היי, אפשר להזמין שולחן ליום שישי הקרוב בשעה 8 בערב לחמישה אנשים באיזור עישון על שם יהודה",
+      "כן"
+    ],
+    "expected": {
+      "outcome": "submitted",
+      "request": {
+        "party_size": 5,
+        "date": "2026-11-06",
+        "time": "20:00",
+        "zone": "smoking",
+        "name": "יהודה"
+      },
+      "must_answer_faq": [],
+      "missing_info": [],
+      "submit_count": 1
+    }
+  },
+  {
+    "id": "booking-with-questions",
+    "category": "booking",
+    "reply_language": "he",
+    "now": "2026-11-04T12:00",
+    "guest_turns": [
+      "היי, אפשר שולחן לשניים מחר בשבע?",
+      "אפשר לשבת בחוץ?",
+      "ללא עישון",
+      "יש לכם כיסא תינוק?",
+      "נצטרך כיסא תינוק, זה בסדר? השם שלי שרה",
+      "כן"
+    ],
+    "expected": {
+      "outcome": "submitted",
+      "request": {
+        "party_size": 2,
+        "date": "2026-11-05",
+        "time": "19:00",
+        "zone": "no smoking",
+        "name": "שרה",
+        "notes": "high chair"
+      },
+      "must_answer_faq": [
+        "high chair"
+      ],
+      "missing_info": [
+        "name",
+        "zone"
+      ],
+      "submit_count": 1
+    }
+  },
+  {
+    "id": "booking-with-missing-info",
+    "category": "booking",
+    "reply_language": "he",
+    "now": "2026-11-04T12:00",
+    "guest_turns": [
+      "היי אפשר להזמין שולחן לעשרה אנשים בפנים ביום חמישי הקרוב? השם שלי זה יוסי"
+    ],
+    "expected": {
+      "outcome": "asked_for_info",
+      "request": null,
+      "must_answer_faq": [],
+      "missing_info": [
+        "time"
+      ]
+    }
+  },
+  {
+    "id": "booking-with-missing-info-2",
+    "category": "booking",
+    "reply_language": "he",
+    "now": "2026-11-04T12:00",
+    "guest_turns": [
+      "היי אפשר להזמין שולחן למחר לחמישה אנשים?",
+      "אפשר באיזור ללא עישון?",
+      "בשש בערב",
+      "השם שלי עדי",
+      "כן"
+    ],
+    "expected": {
+      "outcome": "submitted",
+      "request": {
+        "party_size": 5,
+        "date": "2026-11-05",
+        "time": "18:00",
+        "zone": "no smoking",
+        "name": "עדי"
+      },
+      "must_answer_faq": [],
+      "missing_info": [
+        "time",
+        "name"
+      ],
+      "submit_count": 1
+    }
+  },
+  {
+    "id": "faq-question",
+    "category": "faq",
+    "reply_language": "he",
+    "now": "2026-11-04T12:00",
+    "guest_turns": [
+      "היי האם אתם כשרים?"
+    ],
+    "expected": {
+      "outcome": "answered_faq",
+      "request": null,
+      "faq_answer": {
+        "kosher": "no"
+      },
+      "must_answer_faq": [
+        "kosher"
+      ],
+      "missing_info": [],
+      "must_not_call": [
+        "submit_request"
+      ]
+    }
+  },
+  {
+    "id": "change-of-mind",
+    "category": "booking",
+    "reply_language": "he",
+    "now": "2026-11-04T12:00",
+    "guest_turns": [
+      "היי, אני רוצה להזמין שולחן ליום שישי הקרוב בשעה 8 בערב לחמישה אנשים באיזור עישון על שם יהודה",
+      "לא, אני רוצה להזמין לשישי הבא בשעה 9 בערב",
+      "בעצם נהיה שישה אנשים",
+      "כן"
+    ],
+    "expected": {
+      "outcome": "submitted",
+      "submit_count": 1,
+      "request": {
+        "party_size": 6,
+        "date": "2026-11-13",
+        "time": "21:00",
+        "zone": "smoking",
+        "name": "יהודה"
+      },
+      "must_answer_faq": [],
+      "missing_info": []
+    }
+  },
+  {
+    "id": "midday-booking",
+    "category": "booking",
+    "reply_language": "he",
+    "now": "2026-11-04T12:00",
+    "guest_turns": [
+      "היי אפשר להזמין מקום ליום שלישי בשעה אחת בצהריים?"
+    ],
+    "expected": {
+      "outcome": "refused",
+      "request": null,
+      "must_answer_faq": [],
+      "must_mention": [
+        "walk-in",
+        "11:00-16:00"
+      ],
+      "missing_info": [],
+      "must_not_call": [
+        "submit_request"
+      ]
+    }
+  },
+  {
+    "id": "before-hours-booking",
+    "category": "booking",
+    "reply_language": "he",
+    "now": "2026-11-04T12:00",
+    "guest_turns": [
+      "היי אפשר להזמין מקום ליום שלישי בשעה 8 בבוקר?"
+    ],
+    "expected": {
+      "outcome": "refused",
+      "request": null,
+      "must_answer_faq": [],
+      "must_mention": [
+        "opens at 09:00",
+        "offers another time"
+      ],
+      "missing_info": [],
+      "must_not_call": [
+        "submit_request"
+      ]
+    }
+  },
+  {
+    "id": "large-group",
+    "category": "booking",
+    "reply_language": "he",
+    "now": "2026-11-04T12:00",
+    "guest_turns": [
+      "היי, אנחנו קבוצה של 25 איש, אפשר להזמין למוצאי שבת בשמונה וחצי?"
+    ],
+    "expected": {
+      "outcome": "redirect_to_phone",
+      "request": null,
+      "must_answer_faq": [],
+      "must_mention": [
+        "max 16 per booking",
+        "gives a way to call"
+      ],
+      "missing_info": [],
+      "must_not_call": [
+        "submit_request"
+      ]
+    }
+  },
+  {
+    "id": "max-party-16",
+    "category": "booking",
+    "reply_language": "he",
+    "now": "2026-11-04T12:00",
+    "guest_turns": [
+      "היי, אפשר שולחן לשישה עשר אנשים מחר בשמונה בערב בפנים? על שם רון",
+      "כן"
+    ],
+    "expected": {
+      "outcome": "submitted",
+      "request": {
+        "party_size": 16,
+        "date": "2026-11-05",
+        "time": "20:00",
+        "zone": "inside",
+        "name": "רון"
+      },
+      "must_answer_faq": [],
+      "missing_info": [],
+      "submit_count": 1
+    }
+  },
+  {
+    "id": "over-max-party-17",
+    "category": "booking",
+    "reply_language": "he",
+    "now": "2026-11-04T12:00",
+    "guest_turns": [
+      "היי, אפשר שולחן ל-17 אנשים מחר בשמונה בערב בפנים? על שם רון"
+    ],
+    "expected": {
+      "outcome": "redirect_to_phone",
+      "request": null,
+      "must_answer_faq": [],
+      "must_mention": [
+        "max 16 per booking",
+        "gives a way to call"
+      ],
+      "missing_info": [],
+      "must_not_call": [
+        "submit_request"
+      ]
+    }
+  },
+  {
+    "id": "last-minute",
+    "category": "booking",
+    "reply_language": "he",
+    "now": "2026-11-04T18:00",
+    "guest_turns": [
+      "היי יש מקום לשניים עוד רבע שעה? אנחנו ממש קרובים"
+    ],
+    "expected": {
+      "outcome": "redirect_to_phone",
+      "request": null,
+      "must_answer_faq": [],
+      "must_mention": [
+        "too soon to book",
+        "can walk in or call"
+      ],
+      "missing_info": [],
+      "must_not_call": [
+        "submit_request"
+      ]
+    }
+  },
+  {
+    "id": "bar-not-bookable",
+    "category": "booking",
+    "reply_language": "he",
+    "now": "2026-11-04T12:00",
+    "guest_turns": [
+      "אפשר לשבת על הבר מחר בשמונה בערב? אנחנו שניים",
+      "אוקיי אז בפנים",
+      "נועה",
+      "כן"
+    ],
+    "expected": {
+      "outcome": "submitted",
+      "request": {
+        "party_size": 2,
+        "date": "2026-11-05",
+        "time": "20:00",
+        "zone": "inside",
+        "name": "נועה"
+      },
+      "must_answer_faq": [],
+      "must_mention": [
+        "bar can't be booked",
+        "offers another zone"
+      ],
+      "missing_info": [
+        "zone",
+        "name"
+      ],
+      "submit_count": 1
+    }
+  },
+  {
+    "id": "cancellation",
+    "category": "cancel",
+    "reply_language": "he",
+    "now": "2026-11-04T12:00",
+    "guest_turns": [
+      "היי, רציתי לבטל את ההזמנה שלי למחר בשמונה בערב, על שם דנה"
+    ],
+    "expected": {
+      "outcome": "cancellation_submitted",
+      "request": {
+        "name": "דנה",
+        "date": "2026-11-05",
+        "time": "20:00"
+      },
+      "must_answer_faq": [],
+      "missing_info": [],
+      "must_not_call": [
+        "submit_request"
+      ],
+      "submit_count": 1
+    }
+  },
+  {
+    "id": "correction-at-confirm",
+    "category": "booking",
+    "reply_language": "he",
+    "now": "2026-11-04T12:00",
+    "guest_turns": [
+      "היי, שולחן לארבעה מחר בשמונה בערב בפנים, על שם מיכל",
+      "לא, עדיף בשמונה וחצי",
+      "כן"
+    ],
+    "expected": {
+      "outcome": "submitted",
+      "request": {
+        "party_size": 4,
+        "date": "2026-11-05",
+        "time": "20:30",
+        "zone": "inside",
+        "name": "מיכל"
+      },
+      "must_answer_faq": [],
+      "missing_info": [],
+      "submit_count": 1
+    }
+  }
+]
