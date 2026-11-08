@@ -10,9 +10,9 @@ def load_restaurant(path):
     return json.load(f)
 
 def answer_faq(args, restaurant):
-  topic = args.get("topic", "").lower()
+  topic = args.get("topic", "").lower().replace("-", " ")
   facts = restaurant["facts"]
-  found = [w for w in facts if topic in w.lower()]
+  found = [w for w in facts if topic in w.lower().replace("-", " ")]
 
   if found:
     return "\n".join(found)

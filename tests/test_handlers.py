@@ -204,3 +204,17 @@ def test_run_tool_routes_to_answer_faq():
 def test_run_tool_unknown_name_is_an_error_not_a_crash():
     result = handlers.run_tool("delete_everything", {}, RESTAURANT, [])
     assert result.startswith("ERROR")
+
+
+# ---------- answer_faq: hyphen vs space (bug found in the CLI chat, Nov 8) ----------
+
+def test_faq_topic_with_space_finds_hyphenated_fact():
+    r = {**RESTAURANT, "facts": ["We have gluten-free bread."]}
+    result = handlers.answer_faq({"topic": "gluten free"}, r)
+    assert "gluten-free bread" in result
+
+
+def test_faq_topic_with_hyphen_finds_spaced_fact():
+    r = {**RESTAURANT, "facts": ["We are dog friendly."]}
+    result = handlers.answer_faq({"topic": "dog-friendly"}, r)
+    assert "dog friendly" in result
