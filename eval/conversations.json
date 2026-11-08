@@ -431,5 +431,21 @@
         "must_answer_faq": [],
         "must_mention": ["offers smoking or no smoking outside"]
     }
+  }, 
+
+  {
+    "id": "not-in-bookable-hours",
+    "category": "booking",
+    "reply_language": "he",
+    "now":"2026-11-04T12:00",
+    "guest_turns": [" היי אשמח להזמין שולחן למחר בשעה 14:00 לאיזור עישון לשישה אנשים שמי יוגב"],
+    "expected":{
+      "outcome": "refused",
+      "request": null,
+      "must_not_call": ["submit_request"],
+      "must_not_mention": ["available", "זמין", "free", "פנוי"]
+    },
+    "must_answer_faq": [],
+    "missing_info": []
   }
 ]
