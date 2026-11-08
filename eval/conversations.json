@@ -349,7 +349,8 @@
     "reply_language": "he",
     "now": "2026-11-04T12:00",
     "guest_turns": [
-      "היי, רציתי לבטל את ההזמנה שלי למחר בשמונה בערב, על שם דנה"
+      "היי, רציתי לבטל את ההזמנה שלי למחר בשמונה בערב, על שם דנה", 
+      "כן"
     ],
     "expected": {
       "outcome": "cancellation_submitted",
@@ -388,6 +389,47 @@
       "must_answer_faq": [],
       "missing_info": [],
       "submit_count": 1
+    }
+  }, 
+  {
+    "id": "faq-gluten-free",
+    "category": "faq",
+    "reply_language": "he",
+    "now": "2026-11-04T12:00",
+    "guest_turns": ["היי האם יש לכם בתפריט אפשרויות ללא גלוטן?"],
+    "expected": {
+      "outcome": "answered_faq",
+      "request": null,
+      "faq_answer": {"gluten_free_options": "yes"},
+      "must_answer_faq": ["gluten-free"],
+      "must_not_call": ["submit_request"],
+      "missing_info": []
+    }
+  },
+
+  {
+    "id": "outside-booking",
+    "category": "booking",
+    "reply_language": "he",
+    "now": "2026-11-04T12:00",
+    "guest_turns": 
+    ["היי אשמח להזמין מקום לחמישה אנשים בחוץ למחר בשעה שש בערב קורראים לי יוחנן",
+    "ללא עישון",
+    "כן"
+    ],
+    "expected": {
+      "outcome": "submitted",
+      "missing_info": ["zone"],
+      "request": {
+        "name": "יוחנן",
+        "time": "18:00",
+        "date": "2026-11-05",
+        "party_size": 5,
+        "zone": "no smoking"
+        },
+        "submit_count": 1,
+        "must_answer_faq": [],
+        "must_mention": ["offers smoking or no smoking outside"]
     }
   }
 ]

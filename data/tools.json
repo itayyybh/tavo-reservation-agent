@@ -9,7 +9,7 @@
         "date": {"type": "string", "description": "Reservation date as YYYY-MM-DD, e.g. 2026-11-05. Convert relative dates ('יום שישי הקרוב', 'מחר') using today's date"},
         "time": {"type": "string", "description": "Reservation time as HH:MM, e.g. 20:10, 'שבע בערב': 19:00, format is 24 hour"},
         "party_size": {"type": "integer", "minimum": 1, "maximum": 16},
-        "zone": {"type": "string", "enum":["inside", "no smoking", "smoking"], "description": "only zones that matches the enum, if outside is the response, ask in which zone rather than guess, inside <- בפנים, no smoking <- ללא עישון, smoking <- איזור עישון"},
+        "zone": {"type": "string", "enum":["inside", "no smoking", "smoking"], "description": "only zones that matches the enum, if outside is the response, ask in which zone rather than guess, inside <- בפנים, no smoking <- ללא עישון, smoking <- איזור עישון. smoking and no smoking are both zones outside"},
         "notes": {"type": "string", "description": "notes about the reservation, e.g. high chair, birthday etc."}},
     "required": ["name", "date", "time", "party_size", "zone"]
       }
