@@ -1,0 +1,42 @@
+import handlers
+
+def build_system_prompt(restaurant, now):
+  date = now.strftime("%Y-%m-%d")
+  day = now.strftime("%A")
+  hours = restaurant["hours"]
+  phone = restaurant["phone"]
+  no_booking_window = restaurant["no_booking_window"]
+
+  rules = "You are Jolie's reservations bot, reply in the guest's language, in plain text without markdown. Summarize and ask for confirmation before submitting. Use answer_faq for any question about the restaurant — never answer from general knowledge. If you can’t help, give the phone number."
+
+  sentence = f"Today: {date} ({day}) \nOpening hours: {hours} \nNo reservations: {no_booking_window} \nPhone: {phone} \n{rules}"
+
+  return sentence
+
+def run_turn(client, messages, system, tools, restaurant, store, model="claude-haiku-5-5", max_iterations=5):
+  decline_message = f"Sorry I couldn't complete that. Please call us at {restaurant["phone"]}"
+
+  for _ in range(max_iterations):
+    kept = []
+    response = client.messages.create(model=model, max_tokens=1500, system=system, tools=tools, messages=messages)
+    messages.append({"role": "assistant", "content": response.content})
+
+    if response.stop_reason == "end_turn":
+      for block in response.content:
+          if block.type == "text":
+            kept.append(block.text)
+      return "".join(kept)
+
+    if not response.stop_reason == "tool_use":
+      return decline_message
+    
+
+    answers = []
+    for b in response.content:
+      if b.type == "tool_use":
+        result = handlers.run_tool(b.name, b.input, restaurant, store)
+        answers.append({"type": "tool_result", "tool_use_id": b.id, "content": result})
+    messages.append({"role": "user", "content": answers})
+
+  return decline_message
+
