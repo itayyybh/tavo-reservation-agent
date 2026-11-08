@@ -4,7 +4,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 CLIENT = anthropic.Anthropic()
-PATH = "design/tools.json"
+PATH = "data/tools.json"
 MODEL_NAME="claude-haiku-5-5"
 
 def load_tools(path):
