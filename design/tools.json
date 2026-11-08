@@ -1,0 +1,45 @@
+[
+  {
+    "name": "submit_request",
+    "description": "Submit a reservation request to the manager. Call only after the guest confirmed the summary. Never guess a missing detail — ask. Do not call for more than 16 people or Sun–Thu 11:00–16:00.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "name": {"type": "string", "description": "name of the reservation, exactly as it is, do not translate"},
+        "date": {"type": "string", "description": "Reservation date as YYYY-MM-DD, e.g. 2026-11-05. Convert relative dates ('יום שישי הקרוב', 'מחר') using today's date"},
+        "time": {"type": "string", "description": "Reservation time as HH:MM, e.g. 20:10, 'שבע בערב': 19:00, format is 24 hour"},
+        "party_size": {"type": "integer", "minimum": 1, "maximum": 16},
+        "zone": {"type": "string", "enum":["inside", "no smoking", "smoking"], "description": "only zones that matches the enum, if outside is the response, ask in which zone rather than guess, inside <- בפנים, no smoking <- ללא עישון, smoking <- איזור עישון"},
+        "notes": {"type": "string", "description": "notes about the reservation, e.g. high chair, birthday etc."}},
+    "required": ["name", "date", "time", "party_size", "zone"]
+      }
+    },
+
+
+  {
+    "name": "submit_cancellation",
+    "description": "sends a cacellation request to the manager, the reservation does not cancel immediately. agter calling, tell the guest that the cancellation is pending, never use submit_request for cancellations, add Omit if the guest doesn’t know the time — do not guess. The model needs to know that leaving a field empty is allowed",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "name": {"type": "string", "description": "name of the reservation, exactly as it is, do not translate"},
+        "date": {"type": "string", "description": "Reservation date as YYYY-MM-DD, e.g. 2026-11-05. Convert relative dates ('יום שישי הקרוב', 'מחר') using today's date"},
+        "time": {"type": "string", "description": "Reservation time as HH:MM, e.g. 20:10, 'שבע בערב': 19:00, format is 24 hour"}},
+      "required":["name", "date"]
+  }
+}, 
+
+{
+  "name": "answer_faq",
+  "description":"Called when a guest asks a question about the restaurant's facts: location, parking, food options, dogs, WIFI, seating areas, hours. any question the guest asks; even in the middle of a booking. answer only from what came back, if nothing relevant came back, say you dont have that info and suggest calling the phone number from the facts, never answer from general knowledge. do not use for booking details.",
+  "input_schema": {
+    "type": "object",
+    "properties":{
+      "topic": {"type": "string", "description": "Short English topic, e.g. 'parking','kosher''dogs'. Translate from the guest's language: 'יש לכם חניה' -> 'parking'. The Hebrew example means 'do you have parking'"}
+    },
+    "required": ["question"]
+  }
+}
+]
+
+

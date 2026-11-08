@@ -1,0 +1,18 @@
+  {
+    "phone": "050-882-6723",
+    "hours": "Sun-Fri: 9:00 - 23:00, Sat - 11:00 - 23:00",
+    "no_booking_window": "Sun-Thu: 11:00 - 16:00",
+    "zones": ["inside", "no smoking", "smoking"],
+    "max_party_size": 16,
+    "facts": [
+  "We are located at Nahalat Itzhak 18, Tel Aviv.",
+  "There is a paid underground parking lot, and the surrounding neighborhood has street parking nearby.",
+  "We have vegan, vegetarian, and gluten-free options, including tofu dishes and gluten-free bread and meals.",
+  "You can make a reservation by phone call or through our WhatsApp bot.",
+  "We are dog-friendly — dogs are welcome both inside and outside.",
+  "We have free WiFi available.",
+  "There is outdoor seating with both a smoking area and a non-smoking area.",
+  "We are not Kosher",
+  "Reservation are up to 2 hours of seating"
+    ]
+  }

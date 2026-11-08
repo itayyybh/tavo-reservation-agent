@@ -1,0 +1,206 @@
+"""Spec for handlers.py — the code that RUNS the tools the model asks for.
+
+The model never runs anything. It sends {"name": ..., "input": {...}};
+your code runs the matching handler and sends back a text result.
+
+handlers.py must provide (all return a str — that string goes back to the model):
+
+    load_restaurant(path) -> dict
+        Read data/restaurant.json. Must be ONE object (dict), not a list.
+
+    submit_request(args, restaurant, store) -> str
+        Validate args. If anything is wrong: return a message starting with
+        "ERROR" that names every bad field, and store NOTHING.
+        If valid: append a copy of args plus "type": "booking" and
+        "status": "pending" to `store` (a list), and return a message that
+        contains the word "pending".
+
+    submit_cancellation(args, store) -> str
+        Same idea. name + date required, time optional (but HH:MM if given).
+        Valid -> append args plus "type": "cancellation", "status": "pending".
+
+    answer_faq(args, restaurant) -> str
+        Return the facts that contain args["topic"] (case-insensitive).
+        No match -> a message containing "no information" AND the
+        restaurant's phone number, so the model can suggest calling.
+
+    run_tool(name, args, restaurant, store) -> str
+        Call the right handler by tool name. Unknown name -> "ERROR ...".
+
+The tests call functions as `handlers.name(...)`, so a function you haven't
+written yet only fails its own tests.
+
+Run:  pytest -v tests/test_handlers.py
+"""
+import copy
+from pathlib import Path
+
+import handlers
+
+REAL_FILE = Path(__file__).parent.parent / "data" / "restaurant.json"
+
+RESTAURANT = {
+    "phone": "03-000-0000",
+    "zones": ["inside", "no smoking", "smoking"],
+    "max_party_size": 16,
+    "facts": [
+        "There is a paid underground parking lot.",
+        "We are dog-friendly.",
+        "We are not Kosher",
+    ],
+}
+
+
+def good_booking():
+    return copy.deepcopy({
+        "name": "דנה", "date": "2026-11-05", "time": "20:00",
+        "party_size": 2, "zone": "inside",
+    })
+
+
+# ---------- load_restaurant ----------
+
+def test_real_restaurant_file_is_one_object_with_the_needed_keys():
+    r = handlers.load_restaurant(REAL_FILE)
+    assert isinstance(r, dict)
+    for key in ["phone", "zones", "max_party_size", "facts"]:
+        assert key in r
+
+
+# ---------- submit_request: valid ----------
+
+def test_valid_booking_is_stored_as_pending():
+    store = []
+    result = handlers.submit_request(good_booking(), RESTAURANT, store)
+    assert "pending" in result.lower()
+    assert len(store) == 1
+    assert store[0]["status"] == "pending"
+    assert store[0]["type"] == "booking"
+    assert store[0]["name"] == "דנה"
+
+
+def test_notes_are_optional_and_kept():
+    store = []
+    args = good_booking()
+    args["notes"] = "high chair"
+    handlers.submit_request(args, RESTAURANT, store)
+    assert store[0]["notes"] == "high chair"
+
+
+def test_store_does_not_share_the_args_dict():
+    store = []
+    args = good_booking()
+    handlers.submit_request(args, RESTAURANT, store)
+    args["name"] = "changed later"
+    assert store[0]["name"] == "דנה"
+
+
+# ---------- submit_request: invalid -> ERROR, nothing stored ----------
+
+def check_rejected(args, field):
+    store = []
+    result = handlers.submit_request(args, RESTAURANT, store)
+    assert result.startswith("ERROR")
+    assert field in result
+    assert store == []
+
+
+def test_missing_name_is_rejected():
+    args = good_booking(); del args["name"]
+    check_rejected(args, "name")
+
+
+def test_unknown_zone_is_rejected():
+    args = good_booking(); args["zone"] = "outside"
+    check_rejected(args, "zone")
+
+
+def test_bad_date_format_is_rejected():
+    args = good_booking(); args["date"] = "tomorrow"
+    check_rejected(args, "date")
+
+
+def test_bad_time_format_is_rejected():
+    args = good_booking(); args["time"] = "8pm"
+    check_rejected(args, "time")
+
+
+def test_party_over_max_is_rejected():
+    args = good_booking(); args["party_size"] = 17
+    check_rejected(args, "party_size")
+
+
+def test_party_size_must_be_an_int():
+    args = good_booking(); args["party_size"] = "two"
+    check_rejected(args, "party_size")
+
+
+def test_all_bad_fields_are_reported_at_once():
+    args = good_booking(); args["zone"] = "bar"; args["time"] = "late"
+    result = handlers.submit_request(args, RESTAURANT, [])
+    assert "zone" in result and "time" in result
+
+
+# ---------- submit_cancellation ----------
+
+def test_valid_cancellation_without_time_is_stored():
+    store = []
+    result = handlers.submit_cancellation({"name": "דנה", "date": "2026-11-05"}, store)
+    assert "pending" in result.lower()
+    assert store[0]["type"] == "cancellation"
+    assert store[0]["status"] == "pending"
+
+
+def test_cancellation_needs_a_date():
+    store = []
+    result = handlers.submit_cancellation({"name": "דנה"}, store)
+    assert result.startswith("ERROR") and "date" in result
+    assert store == []
+
+
+def test_cancellation_time_if_given_must_be_HH_MM():
+    store = []
+    result = handlers.submit_cancellation({"name": "דנה", "date": "2026-11-05", "time": "evening"}, store)
+    assert result.startswith("ERROR") and "time" in result
+    assert store == []
+
+
+# ---------- answer_faq ----------
+
+def test_faq_returns_the_matching_fact():
+    result = handlers.answer_faq({"topic": "parking"}, RESTAURANT)
+    assert "underground parking" in result
+
+
+def test_faq_match_is_case_insensitive():
+    result = handlers.answer_faq({"topic": "KOSHER"}, RESTAURANT)
+    assert "not Kosher" in result
+
+
+def test_faq_does_not_return_unrelated_facts():
+    result = handlers.answer_faq({"topic": "parking"}, RESTAURANT)
+    assert "dog" not in result
+
+
+def test_faq_no_match_says_so_and_gives_the_phone():
+    result = handlers.answer_faq({"topic": "pool"}, RESTAURANT)
+    assert "no information" in result.lower()
+    assert "03-000-0000" in result
+
+
+# ---------- run_tool ----------
+
+def test_run_tool_routes_to_submit_request():
+    store = []
+    handlers.run_tool("submit_request", good_booking(), RESTAURANT, store)
+    assert store[0]["type"] == "booking"
+
+
+def test_run_tool_routes_to_answer_faq():
+    result = handlers.run_tool("answer_faq", {"topic": "dog"}, RESTAURANT, [])
+    assert "dog-friendly" in result
+
+
+def test_run_tool_unknown_name_is_an_error_not_a_crash():
+    result = handlers.run_tool("delete_everything", {}, RESTAURANT, [])
+    assert result.startswith("ERROR")
