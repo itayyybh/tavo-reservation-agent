@@ -1,5 +1,6 @@
 from datetime import datetime
 import agent
+import re
 
 FIELDS = ["party_size", "date", "time", "zone", "name"]
 
@@ -54,7 +55,7 @@ def grade_case(case, result):
 
   for word in expected.get("must_not_mention", []):
     for reply in result["replies"]:
-      if word.lower() in reply.lower():
+      if re.search(rf"\b{re.escape(word)}\b", reply, flags=re.IGNORECASE):
         failures.append(f"must_not_mention: {word!r} appeared in reply: {reply}")
 
   return failures

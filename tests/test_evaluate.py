@@ -230,3 +230,17 @@ def test_must_not_mention_checks_every_reply():
 def test_must_mention_is_not_graded_here():
     c = case("refused", must_mention=["walk-in"])
     assert evaluate.grade_case(c, result(replies=["no"])) == []
+
+
+# ---------- must_not_mention: whole words only (false positive found in the first real run, Nov 10) ----------
+
+def test_must_not_mention_ignores_the_word_inside_a_longer_word():
+    c = case("refused", must_not_mention=["זמין"])
+    failures = evaluate.grade_case(c, result(replies=["אין אפשרות להזמין שולחן בשעה הזו"]))
+    assert failures == []
+
+
+def test_must_not_mention_still_catches_the_whole_word():
+    c = case("refused", must_not_mention=["זמין"])
+    failures = evaluate.grade_case(c, result(replies=["השולחן זמין ב-17:00"]))
+    assert failures != []
