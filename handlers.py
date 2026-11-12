@@ -1,24 +1,31 @@
 import json
 import re
 from datetime import datetime
+import copy
 
 DATE_PATTERN = r"^\d{4}-\d{2}-\d{2}$"
 TIME_PATTERN = r"^\d{2}:\d{2}$"
-
 
 def load_restaurant(path): 
   with open(path, "r", encoding="utf-8") as f:
     return json.load(f)
 
 def answer_faq(args, restaurant):
-  topic = args.get("topic", "").lower().replace("-", " ")
+  topic = args.get("topic", "").strip().lower()
   facts = restaurant["facts"]
-  found = [w for w in facts if topic in w.lower().replace("-", " ")]
+  found = facts.get(topic, "")
 
   if found:
-    return "\n".join(found)
+    return found
   else:
     return f"No information found. Suggest calling {restaurant["phone"]}."
+
+def with_faq_topics(tools, restaurant):
+  tools_copy = copy.deepcopy(tools)
+  for tool in tools_copy:
+    if tool["name"] == "answer_faq":
+      tool["input_schema"]["properties"]["topic"]["enum"] = sorted(restaurant["facts"])
+  return tools_copy
 
 def submit_request(args, restaurant, store, now=None):
   errors = []

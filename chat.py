@@ -2,6 +2,7 @@ import json
 import anthropic
 from datetime import datetime
 import agent
+import handlers
 from dotenv import load_dotenv
 load_dotenv()
 
@@ -15,6 +16,7 @@ def load_path(path):
 
 tools = load_path(TOOLS_PATH)
 restaurant = load_path(RESTAURANT_PATH)
+tools = handlers.with_faq_topics(tools, restaurant)
 now = datetime.now()
 system_prompt = agent.build_system_prompt(restaurant, now)
 

@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cafe Jolie — reservation bot demo</title>
+<style>
+  :root { --bg:#FAF9F5; --card:#fff; --text:#1F1E1D; --muted:#6B6A65; --border:#E5E3DA;
+          --guest:#E1F5EE; --guest-text:#085041; --bot:#F1EFE8; --accent:#0F6E56; --pending:#854F0B; --pending-bg:#FAEEDA; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#1F1E1D; --card:#2C2C2A; --text:#F1EFE8; --muted:#B4B2A9; --border:#444441;
+            --guest:#085041; --guest-text:#E1F5EE; --bot:#3A3936; --accent:#5DCAA5; --pending:#FAC775; --pending-bg:#633806; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif; }
+  .wrap { max-width:1000px; margin:0 auto; padding:24px 16px; display:grid; grid-template-columns: 1fr 300px; gap:20px; }
+  @media (max-width: 800px) { .wrap { grid-template-columns: 1fr; } }
+  h1 { font-size:20px; font-weight:500; margin:0 0 4px; }
+  .sub { color:var(--muted); font-size:14px; margin:0 0 16px; }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:12px; }
+  #log { height:60vh; overflow-y:auto; padding:16px; display:flex; flex-direction:column; gap:10px; }
+  .msg { max-width:80%; padding:10px 14px; border-radius:12px; white-space:pre-wrap; line-height:1.5; font-size:15px; }
+  .guest { align-self:flex-start; background:var(--guest); color:var(--guest-text); }
+  .bot { align-self:flex-end; background:var(--bot); }
+  .bot.typing { color:var(--muted); font-style:italic; }
+  .bot.error { color:#A32D2D; }
+  form { display:flex; gap:8px; padding:12px; border-top:1px solid var(--border); }
+  input { flex:1; padding:10px 12px; border:1px solid var(--border); border-radius:8px; font-size:15px; background:var(--bg); color:var(--text); }
+  button { padding:10px 16px; border:0; border-radius:8px; background:var(--accent); color:#fff; font-size:15px; cursor:pointer; }
+  button.secondary { background:transparent; color:var(--muted); border:1px solid var(--border); }
+  button:disabled { opacity:.5; cursor:default; }
+  .side { padding:16px; }
+  .side h2 { font-size:16px; font-weight:500; margin:0 0 4px; }
+  .req { border:1px solid var(--border); border-radius:8px; padding:10px; margin-top:10px; font-size:14px; line-height:1.6; }
+  .tag { display:inline-block; font-size:12px; padding:1px 8px; border-radius:10px; background:var(--pending-bg); color:var(--pending); }
+  .empty { color:var(--muted); font-size:14px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div>
+    <h1>הבוט של קפה ג'ולי — דמו</h1>
+    <p class="sub">כל הודעה עוברת דרך run_turn האמיתי. הבקשות נשמרות כ־pending ומופיעות בתצוגת המנהל.</p>
+    <div class="card">
+      <div id="log" aria-live="polite"></div>
+      <form id="f">
+        <input id="t" dir="auto" autocomplete="off" placeholder="כתבו הודעה…" aria-label="Message">
+        <button id="send" type="submit">שליחה</button>
+        <button id="reset" type="button" class="secondary">שיחה חדשה</button>
+      </form>
+    </div>
+  </div>
+  <div class="card side">
+    <h2>תצוגת מנהל</h2>
+    <p class="sub" style="margin:0">בקשות שהבוט שלח (store)</p>
+    <div id="reqs"><p class="empty">אין בקשות עדיין</p></div>
+  </div>
+</div>
+<script>
+  const log = document.getElementById('log');
+  const input = document.getElementById('t');
+  const send = document.getElementById('send');
+  let sessionId = crypto.randomUUID();
+
+  function bubble(text, cls) {
+    const d = document.createElement('div');
+    d.className = 'msg ' + cls;
+    d.dir = 'auto';
+    d.textContent = text;
+    log.appendChild(d);
+    log.scrollTop = log.scrollHeight;
+    return d;
+  }
+
+  async function refreshRequests() {
+    const box = document.getElementById('reqs');
+    try {
+      const items = await (await fetch('/api/requests')).json();
+      if (!items.length) { box.innerHTML = '<p class="empty">אין בקשות עדיין</p>'; return; }
+      box.innerHTML = '';
+      items.slice().reverse().forEach(r => {
+        const el = document.createElement('div');
+        el.className = 'req';
+        const kind = r.type === 'cancellation' ? 'ביטול' : 'הזמנה';
+        const lines = [
+          `<b>${kind}</b> <span class="tag">${r.status}</span>`,
+          `שם: ${r.name ?? ''}`, `תאריך: ${r.date ?? ''} ${r.time ?? ''}`,
+        ];
+        if (r.party_size) lines.push(`סועדים: ${r.party_size}`);
+        if (r.zone) lines.push(`אזור: ${r.zone}`);
+        if (r.notes) lines.push(`הערות: ${r.notes}`);
+        el.innerHTML = lines.join('<br>');
+        box.appendChild(el);
+      });
+    } catch (e) { box.innerHTML = '<p class="empty">לא ניתן לטעון</p>'; }
+  }
+
+  document.getElementById('f').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const text = input.value.trim();
+    if (!text) return;
+    input.value = '';
+    bubble(text, 'guest');
+    const typing = bubble('…', 'bot typing');
+    send.disabled = true;
+    try {
+      const res = await fetch('/api/chat', {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({session_id: sessionId, text})
+      });
+      if (!res.ok) throw new Error(res.status);
+      const data = await res.json();
+      typing.className = 'msg bot';
+      typing.textContent = data.reply;
+    } catch (err) {
+      typing.className = 'msg bot error';
+      typing.textContent = 'שגיאה בשרת — בדקו את הטרמינל (' + err.message + ')';
+    }
+    send.disabled = false;
+    input.focus();
+    refreshRequests();
+  });
+
+  document.getElementById('reset').addEventListener('click', async () => {
+    await fetch('/api/reset', {method: 'POST', headers: {'Content-Type': 'application/json'},
+                               body: JSON.stringify({session_id: sessionId})});
+    sessionId = crypto.randomUUID();
+    log.innerHTML = '';
+    input.focus();
+  });
+
+  refreshRequests();
+  input.focus();
+</script>
+</body>
+</html>

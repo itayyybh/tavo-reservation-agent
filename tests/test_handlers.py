@@ -20,9 +20,14 @@ handlers.py must provide (all return a str — that string goes back to the mode
         Valid -> append args plus "type": "cancellation", "status": "pending".
 
     answer_faq(args, restaurant) -> str
-        Return the facts that contain args["topic"] (case-insensitive).
-        No match -> a message containing "no information" AND the
+        restaurant["facts"] is a dict  topic -> sentence. Look up args["topic"]
+        (trimmed, lowercased) and return that sentence.
+        Unknown or empty topic -> a message containing "no information" AND the
         restaurant's phone number, so the model can suggest calling.
+
+    with_faq_topics(tools, restaurant) -> list
+        A copy of the tool list where answer_faq's topic gets
+        "enum": the fact keys. Never changes the list it was given.
 
     run_tool(name, args, restaurant, store) -> str
         Call the right handler by tool name. Unknown name -> "ERROR ...".
@@ -53,11 +58,11 @@ RESTAURANT = {
     "phone": "03-000-0000",
     "zones": ["inside", "no smoking", "smoking"],
     "max_party_size": 16,
-    "facts": [
-        "There is a paid underground parking lot.",
-        "We are dog-friendly.",
-        "We are not Kosher",
-    ],
+    "facts": {
+        "parking": "There is a paid underground parking lot.",
+        "dogs": "We are dog-friendly.",
+        "kosher": "We are not Kosher",
+    },
 }
 
 
@@ -207,7 +212,7 @@ def test_run_tool_routes_to_submit_request():
 
 
 def test_run_tool_routes_to_answer_faq():
-    result = handlers.run_tool("answer_faq", {"topic": "dog"}, RESTAURANT, [])
+    result = handlers.run_tool("answer_faq", {"topic": "dogs"}, RESTAURANT, [])
     assert "dog-friendly" in result
 
 
@@ -216,18 +221,70 @@ def test_run_tool_unknown_name_is_an_error_not_a_crash():
     assert result.startswith("ERROR")
 
 
-# ---------- answer_faq: hyphen vs space (bug found in the CLI chat, Nov 8) ----------
+# ---------- answer_faq: facts by topic (Nov 12) ----------
+# facts is now a dict  topic -> sentence. answer_faq looks the topic up directly
+# (lowercased, spaces trimmed) instead of searching for a substring, and the
+# model picks the topic from an enum built from those same keys.
 
-def test_faq_topic_with_space_finds_hyphenated_fact():
-    r = {**RESTAURANT, "facts": ["We have gluten-free bread."]}
-    result = handlers.answer_faq({"topic": "gluten free"}, r)
-    assert "gluten-free bread" in result
+def test_faq_is_a_direct_lookup_by_topic():
+    r = {**RESTAURANT, "facts": {"address": "We are located at Nahalat Itzhak 18, Tel Aviv."}}
+    assert handlers.answer_faq({"topic": "address"}, r) == "We are located at Nahalat Itzhak 18, Tel Aviv."
 
 
-def test_faq_topic_with_hyphen_finds_spaced_fact():
-    r = {**RESTAURANT, "facts": ["We are dog friendly."]}
-    result = handlers.answer_faq({"topic": "dog-friendly"}, r)
-    assert "dog friendly" in result
+def test_faq_topic_is_trimmed_and_lowercased():
+    assert "underground parking" in handlers.answer_faq({"topic": "  Parking "}, RESTAURANT)
+
+
+def test_faq_no_longer_matches_part_of_a_word():
+    result = handlers.answer_faq({"topic": "park"}, RESTAURANT)
+    assert "no information" in result.lower()
+
+
+def test_faq_empty_topic_is_no_information():
+    result = handlers.answer_faq({"topic": ""}, RESTAURANT)
+    assert "no information" in result.lower()
+    assert "underground parking" not in result
+
+
+def test_faq_missing_topic_key_does_not_crash():
+    assert "no information" in handlers.answer_faq({}, RESTAURANT).lower()
+
+
+def test_real_restaurant_facts_are_topic_to_sentence():
+    facts = handlers.load_restaurant(REAL_FILE)["facts"]
+    assert isinstance(facts, dict)
+    assert all(isinstance(k, str) and isinstance(v, str) for k, v in facts.items())
+    for topic in ["address", "name", "parking", "kosher"]:
+        assert topic in facts
+
+
+# ---------- with_faq_topics(tools, restaurant) -> list ----------
+# Returns a copy of the tool definitions where answer_faq's "topic" property has
+# "enum" = the restaurant's fact keys, so the data stays the single source of truth.
+
+FAQ_TOOL = {"name": "answer_faq", "description": "x",
+            "input_schema": {"type": "object",
+                             "properties": {"topic": {"type": "string", "description": "y"}},
+                             "required": ["topic"]}}
+OTHER_TOOL = {"name": "submit_request", "description": "z",
+              "input_schema": {"type": "object", "properties": {}, "required": []}}
+
+
+def test_with_faq_topics_sets_the_enum_from_the_fact_keys():
+    tools = handlers.with_faq_topics([OTHER_TOOL, FAQ_TOOL], RESTAURANT)
+    faq = [t for t in tools if t["name"] == "answer_faq"][0]
+    assert sorted(faq["input_schema"]["properties"]["topic"]["enum"]) == ["dogs", "kosher", "parking"]
+
+
+def test_with_faq_topics_does_not_change_the_original_tools():
+    original = copy.deepcopy(FAQ_TOOL)
+    handlers.with_faq_topics([FAQ_TOOL], RESTAURANT)
+    assert FAQ_TOOL == original
+
+
+def test_with_faq_topics_leaves_other_tools_alone():
+    tools = handlers.with_faq_topics([OTHER_TOOL, FAQ_TOOL], RESTAURANT)
+    assert [t for t in tools if t["name"] == "submit_request"][0] == OTHER_TOOL
 
 
 # ---------- step 4: guardrails in code — opening hours, the 10:30–16:00 window, past dates ----------

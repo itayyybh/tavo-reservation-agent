@@ -15,6 +15,7 @@ and sends a pending request to the manager (human-in-the-loop).
 | `data/tools.json` | Tool definitions sent to the model |
 | `eval/conversations.json` | Golden set: scripted guest conversations + expected outcomes |
 | `tests/` | pytest specs for each module |
+| `demo/` | Browser chat demo + manager view (FastAPI, written by Claude) |
 | `scratch/` | One-off exploration scripts (not tested) |
 
 ## Run
@@ -24,3 +25,11 @@ source .venv/bin/activate
 pytest -v                      # all tests, no API calls
 python scratch/explore.py      # one real API call (needs ANTHROPIC_API_KEY in .env)
 ```
+
+## Web demo
+
+```bash
+pip install fastapi uvicorn          # once
+uvicorn demo.web:app --reload        # from the project root
+```
+Open http://127.0.0.1:8000 — chat on the left (Hebrew displays correctly), the requests the bot submitted on the right.

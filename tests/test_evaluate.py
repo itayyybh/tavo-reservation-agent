@@ -60,7 +60,7 @@ RESTAURANT = {
     "no_booking_window": "Sun-Thu 11:00-16:00",
     "zones": ["inside", "no smoking", "smoking"],
     "max_party_size": 16,
-    "facts": ["There is a paid underground parking lot."],
+    "facts": {"parking": "There is a paid underground parking lot."},
 }
 
 BOOKING = {"party_size": 2, "date": "2026-11-05", "time": "20:00",

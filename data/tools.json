@@ -35,7 +35,7 @@
   "input_schema": {
     "type": "object",
     "properties":{
-      "topic": {"type": "string", "description": "Short English topic, e.g. 'parking','kosher''dogs'. Translate from the guest's language: 'יש לכם חניה' -> 'parking'. The Hebrew example means 'do you have parking'"}
+      "topic": {"type": "string", "description": "The restaurant fact the guest is asking about — pick the closest topic from the list. If none fits, pick the closest one anyway or say you don’t know."}
     },
     "required": ["question"]
   }

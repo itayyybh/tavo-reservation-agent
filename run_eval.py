@@ -1,6 +1,7 @@
 import json
 import anthropic
 from dotenv import load_dotenv
+import handlers
 from evaluate import run_case, grade_case
 load_dotenv()
 
@@ -15,6 +16,7 @@ def load_path(path):
 
 tools = load_path(TOOLS_PATH)
 restaurant = load_path(RESTAURANT_PATH)
+tools = handlers.with_faq_topics(tools, restaurant)
 golden_set = load_path(GOLDEN_SET)
 
 passed = 0
