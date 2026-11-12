@@ -15,5 +15,20 @@
   "We are not Kosher",
   "Reservation are up to 2 hours of seating",
   "We have high chairs for children"
-    ]
+    ],
+    "opening_hours": {
+      "sunday": {"open": "09:00", "close": "23:00"},
+      "monday": {"open": "09:00", "close": "23:00"},
+      "tuesday": {"open": "09:00", "close": "23:00"},
+      "wednesday": {"open": "09:00", "close": "23:00"},
+      "thursday": {"open": "09:00", "close": "23:00"},
+      "friday": {"open": "09:00", "close": "23:00"},
+      "saturday": {"open": "11:00", "close": "23:00"}
+    },
+
+    "booking_blackout": {
+      "days": ["sunday", "monday", "tuesday", "wednesday", "thursday"],
+      "after": "10:30",
+      "before": "16:00"
+    }
   }

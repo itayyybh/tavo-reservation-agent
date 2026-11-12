@@ -39,7 +39,17 @@ import handlers
 
 REAL_FILE = Path(__file__).parent.parent / "data" / "restaurant.json"
 
+OPENING_HOURS = {
+    day: {"open": "09:00", "close": "23:00"}
+    for day in ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday"]
+}
+OPENING_HOURS["saturday"] = {"open": "11:00", "close": "23:00"}
+BOOKING_BLACKOUT = {"days": ["sunday", "monday", "tuesday", "wednesday", "thursday"],
+                    "after": "10:30", "before": "16:00"}
+
 RESTAURANT = {
+    "opening_hours": OPENING_HOURS,
+    "booking_blackout": BOOKING_BLACKOUT,
     "phone": "03-000-0000",
     "zones": ["inside", "no smoking", "smoking"],
     "max_party_size": 16,
@@ -218,3 +228,93 @@ def test_faq_topic_with_hyphen_finds_spaced_fact():
     r = {**RESTAURANT, "facts": ["We are dog friendly."]}
     result = handlers.answer_faq({"topic": "dog-friendly"}, r)
     assert "dog friendly" in result
+
+
+# ---------- step 4: guardrails in code — opening hours, the 10:30–16:00 window, past dates ----------
+#
+# restaurant.json gets two STRUCTURED keys that code can read (keep the text ones for the prompt):
+#   "opening_hours":    {"sunday": {"open": "09:00", "close": "23:00"}, ... "saturday": {...}}
+#   "booking_blackout": {"days": ["sunday", ..., "thursday"], "after": "10:30", "before": "16:00"}
+#
+# submit_request(args, restaurant, store, now=None) adds, when date and time are well-formed:
+#   - time must be >= that weekday's open and < its close              -> ERROR naming "time"
+#   - on blackout days, a time strictly after "after" and strictly
+#     before "before" is refused (10:30 and 16:00 themselves are fine)  -> ERROR naming "time"
+#   - if now (a datetime) is given, date+time must be later than now    -> ERROR naming "date"
+# run_tool(name, args, restaurant, store, now=None) passes now on to submit_request.
+#
+# Dates used below: 2026-11-07 Saturday, 2026-11-06 Friday, 2026-11-10 Tuesday.
+
+from datetime import datetime
+
+NOW = datetime(2026, 11, 4, 12, 0)   # Wednesday noon
+
+
+def booking_at(date, time):
+    args = good_booking()
+    args["date"], args["time"] = date, time
+    return args
+
+
+def accepted(args, now=None):
+    store = []
+    result = handlers.submit_request(args, RESTAURANT, store, now=now)
+    return len(store) == 1 and not result.startswith("ERROR")
+
+
+def test_real_restaurant_file_has_structured_hours_and_blackout():
+    r = handlers.load_restaurant(REAL_FILE)
+    days = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"]
+    assert all(d in r["opening_hours"] for d in days)
+    assert set(r["booking_blackout"]) >= {"days", "after", "before"}
+
+
+def test_saturday_before_opening_is_rejected():
+    check_rejected(booking_at("2026-11-07", "10:00"), "time")
+
+
+def test_saturday_at_opening_is_accepted():
+    assert accepted(booking_at("2026-11-07", "11:00"))
+
+
+def test_after_closing_is_rejected():
+    check_rejected(booking_at("2026-11-06", "23:30"), "time")
+
+
+def test_inside_the_weekday_window_is_rejected():
+    check_rejected(booking_at("2026-11-10", "10:45"), "time")
+    check_rejected(booking_at("2026-11-10", "15:59"), "time")
+
+
+def test_window_edges_are_allowed():
+    assert accepted(booking_at("2026-11-10", "10:30"))
+    assert accepted(booking_at("2026-11-10", "16:00"))
+
+
+def test_friday_midday_is_allowed():
+    assert accepted(booking_at("2026-11-06", "13:00"))
+
+
+def test_past_date_is_rejected_when_now_is_given():
+    store = []
+    result = handlers.submit_request(booking_at("2026-11-03", "20:00"), RESTAURANT, store, now=NOW)
+    assert result.startswith("ERROR") and "date" in result
+    assert store == []
+
+
+def test_earlier_today_is_rejected():
+    store = []
+    handlers.submit_request(booking_at("2026-11-04", "09:30"), RESTAURANT, store, now=NOW)
+    assert store == []
+
+
+def test_later_today_is_accepted():
+    assert accepted(booking_at("2026-11-04", "20:00"), now=NOW)
+
+
+def test_run_tool_passes_now_to_submit_request():
+    store = []
+    result = handlers.run_tool("submit_request", booking_at("2026-11-03", "20:00"),
+                               RESTAURANT, store, now=NOW)
+    assert result.startswith("ERROR")
+    assert store == []

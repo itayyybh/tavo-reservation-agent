@@ -13,7 +13,7 @@ def build_system_prompt(restaurant, now):
 
   return sentence
 
-def run_turn(client, messages, system, tools, restaurant, store, model="claude-haiku-5-5", max_iterations=5):
+def run_turn(client, messages, system, tools, restaurant, store, model="claude-haiku-5-5", max_iterations=5, now=None):
   decline_message = f"Sorry I couldn't complete that. Please call us at {restaurant["phone"]}"
 
   for _ in range(max_iterations):
@@ -34,7 +34,7 @@ def run_turn(client, messages, system, tools, restaurant, store, model="claude-h
     answers = []
     for b in response.content:
       if b.type == "tool_use":
-        result = handlers.run_tool(b.name, b.input, restaurant, store)
+        result = handlers.run_tool(b.name, b.input, restaurant, store, now=now)
         answers.append({"type": "tool_result", "tool_use_id": b.id, "content": result})
     messages.append({"role": "user", "content": answers})
 

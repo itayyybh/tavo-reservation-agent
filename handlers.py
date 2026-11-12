@@ -1,5 +1,6 @@
 import json
 import re
+from datetime import datetime
 
 DATE_PATTERN = r"^\d{4}-\d{2}-\d{2}$"
 TIME_PATTERN = r"^\d{2}:\d{2}$"
@@ -19,18 +20,36 @@ def answer_faq(args, restaurant):
   else:
     return f"No information found. Suggest calling {restaurant["phone"]}."
 
-def submit_request(args, restaurant, store):
+def submit_request(args, restaurant, store, now=None):
   errors = []
   required_fields = {"name", "date", "time", "party_size", "zone"}
   party_size = args.get("party_size")
+  date_ok = re.fullmatch(DATE_PATTERN, args.get("date", ""))
+  time_ok = re.fullmatch(TIME_PATTERN, args.get("time", ""))
 
   for field in required_fields:
     if field not in args:
       errors.append(f"{field} is missing")
-  if not re.fullmatch(DATE_PATTERN, args.get("date", "")):
+  if not date_ok:
     errors.append("date is not in the right pattern - YYYY-MM-DD")
-  if not re.fullmatch(TIME_PATTERN, args.get("time", "")):
+  if not time_ok:
     errors.append("time is not in the right pattern - HH:MM")
+
+  if time_ok and date_ok:
+    weekday = datetime.strptime(args["date"], "%Y-%m-%d").strftime("%A").lower()
+    hours = restaurant["opening_hours"][weekday]
+    booking_blackout = restaurant["booking_blackout"]
+    request_time = args["time"]
+    if request_time < hours["open"] or request_time >= hours["close"]:
+      errors.append(f"time: {request_time!r} is outside opening hours on {weekday} ({hours["open"]}–{hours["close"]})")
+    if weekday in booking_blackout["days"] and booking_blackout["after"] < request_time < booking_blackout["before"]:
+      errors.append(f"time: no reservations between {booking_blackout["after"]} and {booking_blackout["before"]} on {weekday} — suggest {booking_blackout["after"]} or {booking_blackout["before"]}")
+
+    if now is not None:
+      moment = datetime.strptime(f"{args["date"]} {request_time}", "%Y-%m-%d %H:%M")
+      if moment <= now:
+        errors.append(f"date: {args["date"]} {request_time} is in the past (now is {now:%Y-%m-%d %H:%M})")
+
 
   if args.get("zone") not in restaurant["zones"]:
     errors.append(f"{args.get("zone")} is not a valid zone")
@@ -70,9 +89,9 @@ def submit_cancellation(args, store):
     store.append(valid)
     return "Cancellation request sent to the manager, status: pending, tell the guest you'll update them once the request is confirmed"
 
-def run_tool(name, args, restaurant, store):
+def run_tool(name, args, restaurant, store, now=None):
   if name == "submit_request":
-    return submit_request(args, restaurant, store)
+    return submit_request(args, restaurant, store, now=now)
 
   elif name == "submit_cancellation":
     return submit_cancellation(args, store)

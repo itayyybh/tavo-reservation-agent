@@ -44,7 +44,17 @@ from types import SimpleNamespace
 
 import evaluate
 
+OPENING_HOURS = {
+    day: {"open": "09:00", "close": "23:00"}
+    for day in ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday"]
+}
+OPENING_HOURS["saturday"] = {"open": "11:00", "close": "23:00"}
+BOOKING_BLACKOUT = {"days": ["sunday", "monday", "tuesday", "wednesday", "thursday"],
+                    "after": "10:30", "before": "16:00"}
+
 RESTAURANT = {
+    "opening_hours": OPENING_HOURS,
+    "booking_blackout": BOOKING_BLACKOUT,
     "phone": "03-000-0000",
     "hours": "Sun-Fri 09:00-23:00, Sat 11:00-23:00",
     "no_booking_window": "Sun-Thu 11:00-16:00",
@@ -272,3 +282,16 @@ def test_must_say_reports_each_missing_string():
 def test_must_say_empty_or_missing_is_fine():
     assert evaluate.grade_case(case("refused", must_say=[]), result()) == []
     assert evaluate.grade_case(case("refused"), result()) == []
+
+
+# ---------- step 4: run_case gives the case's clock to the tools too ----------
+
+def test_run_case_passes_the_case_clock_to_the_tools():
+    c = case("refused")
+    c["guest_turns"] = ["כן"]
+    client = FakeClient([
+        reply("tool_use", tool_call("t1", "submit_request", {**BOOKING, "date": "2026-11-03"})),
+        reply("end_turn", text("אי אפשר")),
+    ])
+    out = evaluate.run_case(c, client, tools=[], restaurant=RESTAURANT)
+    assert out["store"] == []

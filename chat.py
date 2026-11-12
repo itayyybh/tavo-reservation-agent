@@ -26,7 +26,7 @@ while True:
   if guest_line == "quit":
     break
   conversation.append({"role": "user", "content": guest_line})
-  agent_line = agent.run_turn(messages=conversation, system=system_prompt, client=CLIENT, tools=tools, restaurant=restaurant, store=store)
+  agent_line = agent.run_turn(messages=conversation, system=system_prompt, client=CLIENT, tools=tools, restaurant=restaurant, store=store, now=datetime.now())
   print(f"Bot: {agent_line}")
 print(store)
 

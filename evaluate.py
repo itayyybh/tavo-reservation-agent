@@ -73,7 +73,7 @@ def run_case(case, client, tools, restaurant):
 
   for turn in case["guest_turns"]:
     conversation.append({"role": "user", "content": turn})
-    agent_line = agent.run_turn(messages=conversation, system=system_prompt, client=client, tools=tools, restaurant=restaurant, store=store)
+    agent_line = agent.run_turn(messages=conversation, system=system_prompt, client=client, tools=tools, restaurant=restaurant, store=store, now=date_time)
     replies.append(agent_line)
 
   return {"replies": replies, "store": store, "tools_called": tool_calls(conversation)}

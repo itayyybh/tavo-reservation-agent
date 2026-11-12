@@ -42,7 +42,17 @@ from types import SimpleNamespace
 
 import agent
 
+OPENING_HOURS = {
+    day: {"open": "09:00", "close": "23:00"}
+    for day in ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday"]
+}
+OPENING_HOURS["saturday"] = {"open": "11:00", "close": "23:00"}
+BOOKING_BLACKOUT = {"days": ["sunday", "monday", "tuesday", "wednesday", "thursday"],
+                    "after": "10:30", "before": "16:00"}
+
 RESTAURANT = {
+    "opening_hours": OPENING_HOURS,
+    "booking_blackout": BOOKING_BLACKOUT,
     "phone": "03-000-0000",
     "hours": "Sun-Fri 09:00-23:00, Sat 11:00-23:00",
     "no_booking_window": "Sun-Thu 11:00-16:00",
@@ -226,3 +236,21 @@ def test_loop_stops_after_max_iterations():
                          restaurant=RESTAURANT, store=[], max_iterations=3)
     assert len(client.calls) == 3
     assert RESTAURANT["phone"] in out
+
+
+# ---------- step 4: run_turn passes the clock to the tools ----------
+# run_turn(..., now=None) passes now on to handlers.run_tool.
+
+def test_run_turn_passes_now_so_past_bookings_are_refused():
+    from datetime import datetime
+    store = []
+    client = FakeClient([
+        reply("tool_use", tool_call("t1", "submit_request", {
+            "name": "דנה", "date": "2026-11-03", "time": "20:00",
+            "party_size": 2, "zone": "inside"})),
+        reply("end_turn", text("אי אפשר")),
+    ])
+    agent.run_turn(client=client, messages=start("כן"), system="S", tools=[],
+                   restaurant=RESTAURANT, store=store, now=datetime(2026, 11, 4, 12, 0))
+    assert store == []
+    assert client.calls[1]["messages"][-1]["content"][0]["content"].startswith("ERROR")
