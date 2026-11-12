@@ -58,6 +58,10 @@ def grade_case(case, result):
       if re.search(rf"\b{re.escape(word)}\b", reply, flags=re.IGNORECASE):
         failures.append(f"must_not_mention: {word!r} appeared in reply: {reply}")
 
+  for string in expected.get("must_say", []):
+    if not any(string in reply for reply in result["replies"]):
+      failures.append(f"must_say: {string!r} not found in any reply")
+
   return failures
 
 def run_case(case, client, tools, restaurant):

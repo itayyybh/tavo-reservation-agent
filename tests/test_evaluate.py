@@ -244,3 +244,31 @@ def test_must_not_mention_still_catches_the_whole_word():
     c = case("refused", must_not_mention=["זמין"])
     failures = evaluate.grade_case(c, result(replies=["השולחן זמין ב-17:00"]))
     assert failures != []
+
+
+# ---------- must_say: exact strings that MUST appear in some reply (Nov 12) ----------
+# Like must_not_mention, but the other way round. Use it for exact tokens such as
+# a suggested time ("10:30"). Free-text rubrics stay in must_mention (judge, later).
+
+def test_must_say_passes_when_the_string_appears_in_any_reply():
+    c = case("refused", must_say=["10:30"])
+    failures = evaluate.grade_case(c, result(replies=["אי אפשר ב-10:45", "אפשר ב-10:30 או מ-16:00"]))
+    assert failures == []
+
+
+def test_must_say_fails_and_names_the_missing_string():
+    c = case("refused", must_say=["10:30"])
+    failures = evaluate.grade_case(c, result(replies=["אי אפשר ב-10:45, אפשר מ-16:00"]))
+    assert any("10:30" in f for f in failures)
+
+
+def test_must_say_reports_each_missing_string():
+    c = case("refused", must_say=["10:30", "16:00"])
+    failures = evaluate.grade_case(c, result(replies=["no"]))
+    assert any("10:30" in f for f in failures)
+    assert any("16:00" in f for f in failures)
+
+
+def test_must_say_empty_or_missing_is_fine():
+    assert evaluate.grade_case(case("refused", must_say=[]), result()) == []
+    assert evaluate.grade_case(case("refused"), result()) == []

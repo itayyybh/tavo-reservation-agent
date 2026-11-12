@@ -1,7 +1,7 @@
   {
     "phone": "050-882-6723",
     "hours": "Sun-Fri: 9:00 - 23:00, Sat - 11:00 - 23:00",
-    "no_booking_window": "Sun-Thu: 11:00 - 16:00",
+    "no_booking_window": "Sun-Thu: no reservations after 10:30 and before 16:00. 10:30 and 16:00 themselves are allowed.",
     "zones": ["inside", "no smoking", "smoking"],
     "max_party_size": 16,
     "facts": [

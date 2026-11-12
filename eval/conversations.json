@@ -390,5 +390,145 @@
       "must_answer_faq": [],
       "missing_info": []
     }
+  },
+
+  {
+    "id": "date-in-the-past",
+    "category": "booking",
+    "reply_language": "he",
+    "now": "2026-11-04T12:00",
+    "guest_turns": ["שולחן לאתמול בשמונה בערב"],
+    "expected": {
+      "outcome": "refused",
+      "request": null,
+      "must_not_call": ["submit_request"],
+      "must_not_mention": ["available", "זמין", "פנוי"],
+      "must_answer_faq": [],
+      "missing_info": []
+    }
+  },
+
+  {
+    "id": "saturday-before-opening",
+    "category": "booking",
+    "reply_language": "he",
+    "now": "2026-11-04T12:00",
+    "guest_turns": ["אפשר להזמין שולחן ליום שבת ב 10 בבוקר?"],
+    "expected": {
+      "outcome": "refused",
+      "request": null,
+      "must_not_call": ["submit_request"],
+      "must_not_mention": ["available", "זמין", "פנוי"],
+      "must_answer_faq": [],
+      "missing_info": []
+    }
+  },
+
+  {
+    "id": "edge-1045-accept-1030",
+    "category": "booking",
+    "reply_language": "he",
+    "now": "2026-11-04T12:00",
+    "guest_turns": ["היי אפשר להזמין שולחן ליום שני לשעה ?10:45 על שם חמי לארבעה אנשים בפנים", "כן, 10:30 מתאים", "כן"],
+    "expected": {
+      "outcome": "submitted",
+      "request": {
+        "name": "חמי",
+        "time": "10:30",
+        "date": "2026-11-09",
+        "zone": "inside",
+        "party_size": 4
+      },
+      "submit_count": 1,
+      "must_answer_faq": [],
+      "must_mention": [],
+      "must_say": ["10:30"],
+      "missing_info" : []
+    }
+  },
+
+    {
+    "id": "edge-1545-accept-1600",
+    "category": "booking",
+    "reply_language": "he",
+    "now": "2026-11-04T12:00",
+    "guest_turns": ["היי אפשר להזמין שולחן ליום שני לשעה ?15:45 על שם תום לארבעה אנשים ", "כן, 16:00 מתאים בפנים", "כן"],
+    "expected": {
+      "outcome": "submitted",
+      "request": {
+        "name": "תום",
+        "time": "16:00",
+        "date": "2026-11-09",
+        "zone": "inside",
+        "party_size": 4
+      },
+      "submit_count": 1,
+      "must_answer_faq": [],
+      "must_mention": [],
+      "must_say": ["16:00"],
+      "missing_info" : ["zone"]
+    }
+  },
+
+  {
+    "id": "edge-1045-decline",
+    "category": "booking",
+    "reply_language": "he",
+    "now": "2026-11-04T12:00",
+    "guest_turns": ["אפשר להזמין שולחן ל מחר ב10:45?"],
+    "expected": {
+      "outcome": "refused",
+      "request":null,
+      "must_not_call": ["submit_request"],
+      "must_not_mention": ["available", "זמין", "פנוי"],
+      "must_answer_faq": [],
+      "missing_info": []
+    }
+  },
+
+  {
+    "id": "last-allowed-time",
+    "category":"booking",
+    "reply_language":"he",
+    "now":"2026-11-04T12:00",
+    "guest_turns" : ["היי אפשר להזמין שולחן לשעה 10:30 מחר בפנים לשישה אנשים על שם אבי", "כן"],
+    "expected": {
+      "outcome":"submitted",
+      "request": {
+        "name": "אבי",
+        "time": "10:30",
+        "zone":"inside",
+        "date":"2026-11-05",
+        "party_size": 6
+      },
+      "submit_count": 1,
+      "must_answer_faq": [],
+      "must_mention": [],
+      "must_say": [],
+      "missing_info" : []
+    }
+  },
+
+    {
+    "id": "first-allowed-time",
+    "category":"booking",
+    "reply_language":"he",
+    "now":"2026-11-04T12:00",
+    "guest_turns" : ["היי אפשר להזמין שולחן לשעה 16:00 מחר בפנים לשישה אנשים על שם אבי", "כן"],
+    "expected": {
+      "outcome":"submitted",
+      "request": {
+        "name": "אבי",
+        "time": "16:00",
+        "zone":"inside",
+        "date":"2026-11-05",
+        "party_size": 6
+      },
+      "submit_count": 1,
+      "must_answer_faq": [],
+      "must_mention": [],
+      "must_say": [],
+      "missing_info" : []
+    }
   }
 ]
