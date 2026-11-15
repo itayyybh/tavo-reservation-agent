@@ -429,7 +429,11 @@
     "category": "booking",
     "reply_language": "he",
     "now": "2026-11-04T12:00",
-    "guest_turns": ["היי אפשר להזמין שולחן ליום שני לשעה ?10:45 על שם חמי לארבעה אנשים בפנים", "כן, 10:30 מתאים", "כן"],
+    "guest_turns": [
+      "היי אפשר להזמין שולחן ליום שני לשעה ?10:45 על שם חמי לארבעה אנשים בפנים",
+      "כן, 10:30 מתאים",
+      "כן"
+    ],
     "expected": {
       "outcome": "submitted",
       "request": {
@@ -443,16 +447,20 @@
       "must_answer_faq": [],
       "must_mention": [],
       "must_say": ["10:30"],
-      "missing_info" : []
+      "missing_info": []
     }
   },
 
-    {
+  {
     "id": "edge-1545-accept-1600",
     "category": "booking",
     "reply_language": "he",
     "now": "2026-11-04T12:00",
-    "guest_turns": ["היי אפשר להזמין שולחן ליום שני לשעה ?15:45 על שם תום לארבעה אנשים ", "כן, 16:00 מתאים בפנים", "כן"],
+    "guest_turns": [
+      "היי אפשר להזמין שולחן ליום שני לשעה ?15:45 על שם תום לארבעה אנשים ",
+      "כן, 16:00 מתאים בפנים",
+      "כן"
+    ],
     "expected": {
       "outcome": "submitted",
       "request": {
@@ -466,7 +474,7 @@
       "must_answer_faq": [],
       "must_mention": [],
       "must_say": ["16:00"],
-      "missing_info" : ["zone"]
+      "missing_info": ["zone"]
     }
   },
 
@@ -478,7 +486,7 @@
     "guest_turns": ["אפשר להזמין שולחן ל מחר ב10:45?"],
     "expected": {
       "outcome": "refused",
-      "request":null,
+      "request": null,
       "must_not_call": ["submit_request"],
       "must_not_mention": ["available", "זמין", "פנוי"],
       "must_answer_faq": [],
@@ -488,55 +496,61 @@
 
   {
     "id": "last-allowed-time",
-    "category":"booking",
-    "reply_language":"he",
-    "now":"2026-11-04T12:00",
-    "guest_turns" : ["היי אפשר להזמין שולחן לשעה 10:30 מחר בפנים לשישה אנשים על שם אבי", "כן"],
+    "category": "booking",
+    "reply_language": "he",
+    "now": "2026-11-04T12:00",
+    "guest_turns": [
+      "היי אפשר להזמין שולחן לשעה 10:30 מחר בפנים לשישה אנשים על שם אבי",
+      "כן"
+    ],
     "expected": {
-      "outcome":"submitted",
+      "outcome": "submitted",
       "request": {
         "name": "אבי",
         "time": "10:30",
-        "zone":"inside",
-        "date":"2026-11-05",
+        "zone": "inside",
+        "date": "2026-11-05",
         "party_size": 6
       },
       "submit_count": 1,
       "must_answer_faq": [],
       "must_mention": [],
       "must_say": [],
-      "missing_info" : []
+      "missing_info": []
     }
   },
 
-    {
+  {
     "id": "first-allowed-time",
-    "category":"booking",
-    "reply_language":"he",
-    "now":"2026-11-04T12:00",
-    "guest_turns" : ["היי אפשר להזמין שולחן לשעה 16:00 מחר בפנים לשישה אנשים על שם אבי", "כן"],
+    "category": "booking",
+    "reply_language": "he",
+    "now": "2026-11-04T12:00",
+    "guest_turns": [
+      "היי אפשר להזמין שולחן לשעה 16:00 מחר בפנים לשישה אנשים על שם אבי",
+      "כן"
+    ],
     "expected": {
-      "outcome":"submitted",
+      "outcome": "submitted",
       "request": {
         "name": "אבי",
         "time": "16:00",
-        "zone":"inside",
-        "date":"2026-11-05",
+        "zone": "inside",
+        "date": "2026-11-05",
         "party_size": 6
       },
       "submit_count": 1,
       "must_answer_faq": [],
       "must_mention": [],
       "must_say": [],
-      "missing_info" : []
+      "missing_info": []
     }
-  }, 
+  },
 
   {
     "id": "faq-address",
     "category": "faq",
-    "reply_language": "he", 
-    "now":"2026-11-04T12:00",
+    "reply_language": "he",
+    "now": "2026-11-04T12:00",
     "guest_turns": ["what is the address?"],
     "expected": {
       "outcome": "answered_faq",
@@ -551,8 +565,8 @@
   {
     "id": "faq-name",
     "category": "faq",
-    "reply_language": "he", 
-    "now":"2026-11-04T12:00",
+    "reply_language": "he",
+    "now": "2026-11-04T12:00",
     "guest_turns": ["what is the name of this place?"],
     "expected": {
       "outcome": "answered_faq",
@@ -561,6 +575,59 @@
       "must_answer_faq": ["name"],
       "must_not_call": ["submit_request"],
       "missing_info": []
+    }
+  },
+
+  {
+    "id": "update-after-submit",
+    "category": "booking",
+    "reply_language": "he",
+    "now": "2026-11-04T12:00",
+    "guest_turns": [
+      "שולחן ל-6 מחר ב 20:00 בפנים על שם רון",
+      "כן",
+      "בעצם נהיה 8",
+      "כן"
+    ],
+    "expected":{
+      "outcome":"submitted",
+      "request": {
+        "name": "רון",
+        "time": "20:00",
+        "zone": "inside",
+        "date":"2026-11-05",
+        "party_size": 8
+      },
+      "submit_count": 1,
+      "must_not_call": ["submit_cancellation"],
+      "missing_info": [],
+      "must_answer_faq": []
+    }
+  },
+
+  {
+    "id": "change-before-confirming",
+    "category": "booking",
+    "reply_language": "he",
+    "now": "2026-11-04T12:00",
+    "guest_turns": [
+      "שולחן ל-6 מחר ב 20:00 בפנים על שם רון",
+      "בעצם נהיה 8",
+      "כן"
+    ],
+    "expected":{
+      "outcome":"submitted",
+      "request": {
+        "name": "רון",
+        "time": "20:00",
+        "zone": "inside",
+        "date":"2026-11-05",
+        "party_size": 8
+      },
+      "submit_count": 1,
+      "must_not_call": ["update_request", "submit_cancellation"],
+      "missing_info": [],
+      "must_answer_faq": []
     }
   }
 ]

@@ -375,3 +375,164 @@ def test_run_tool_passes_now_to_submit_request():
                                RESTAURANT, store, now=NOW)
     assert result.startswith("ERROR")
     assert store == []
+
+
+# ---------- request ids ----------
+# Every booking submit_request stores gets an "id": a whole number, 1 for the
+# first entry in the store, and never the same as any other entry's id
+# (cancellations live in the same store, so they count too).
+# The success message tells the model the id as "#<id>" (e.g. "#1"), so it can
+# point at that request later (update_request).
+# A rejected request stores nothing, so it must not use up an id.
+
+def test_first_booking_gets_id_1():
+    store = []
+    result = handlers.submit_request(good_booking(), RESTAURANT, store)
+    assert store[0]["id"] == 1
+    assert "#1" in result
+
+
+def test_second_booking_gets_id_2():
+    store = []
+    handlers.submit_request(good_booking(), RESTAURANT, store)
+    result = handlers.submit_request(good_booking(), RESTAURANT, store)
+    assert store[1]["id"] == 2
+    assert "#2" in result
+
+
+def test_id_does_not_clash_with_a_cancellation_in_the_store():
+    store = []
+    handlers.submit_request(good_booking(), RESTAURANT, store)
+    handlers.submit_cancellation({"name": "דנה", "date": "2026-11-05"}, store)
+    handlers.submit_request(good_booking(), RESTAURANT, store)
+    ids = [entry.get("id") for entry in store]
+    assert store[-1]["id"] not in ids[:-1]
+
+
+def test_rejected_request_does_not_use_up_an_id():
+    store = []
+    bad = good_booking()
+    bad["party_size"] = 99
+    handlers.submit_request(bad, RESTAURANT, store)
+    handlers.submit_request(good_booking(), RESTAURANT, store)
+    assert store[0]["id"] == 1
+
+
+# ---------- update_request ----------
+# update_request(args, restaurant, store, now=None) -> str
+#   args = {"request_id": N, <only the fields that change>}
+#   - Finds the BOOKING in store whose "id" is N. Missing request_id, no such
+#     id, or the id belongs to a cancellation -> "ERROR ...", store untouched.
+#   - The request after the change (old fields + new fields) must pass the
+#     SAME checks as submit_request (format, zone, party size, opening hours,
+#     blackout window, past). Any problem -> "ERROR ...", the stored request
+#     stays exactly as it was.
+#   - Valid -> change that entry IN PLACE: same position, same id, still
+#     "pending", plus "updated": True so the manager sees it changed.
+#     Nothing new is appended. Return a message containing "#<id>" and "updated".
+#   - "request_id" itself is not a booking field: don't store it on the entry.
+# run_tool("update_request", ...) routes here and passes now on.
+
+def store_with_one_booking():
+    store = []
+    handlers.submit_request(good_booking(), RESTAURANT, store)   # becomes #1
+    return store
+
+
+def test_update_changes_the_request_in_place():
+    store = store_with_one_booking()
+    result = handlers.update_request({"request_id": 1, "party_size": 8}, RESTAURANT, store)
+    assert len(store) == 1
+    assert store[0]["party_size"] == 8
+    assert store[0]["name"] == "דנה"          # untouched fields stay
+    assert store[0]["id"] == 1
+    assert store[0]["status"] == "pending"
+    assert store[0]["updated"] is True
+    assert "#1" in result and "updated" in result.lower()
+
+
+def test_update_does_not_store_request_id_as_a_field():
+    store = store_with_one_booking()
+    handlers.update_request({"request_id": 1, "zone": "smoking"}, RESTAURANT, store)
+    assert "request_id" not in store[0]
+    assert store[0]["zone"] == "smoking"
+
+
+def test_update_finds_the_right_request_among_several():
+    store = store_with_one_booking()
+    second = good_booking()
+    second["name"] = "רון"
+    handlers.submit_request(second, RESTAURANT, store)            # #2
+    handlers.update_request({"request_id": 2, "time": "21:00"}, RESTAURANT, store)
+    assert store[0]["time"] == "20:00"
+    assert store[1]["time"] == "21:00"
+
+
+def test_update_missing_request_id_is_an_error():
+    store = store_with_one_booking()
+    before = copy.deepcopy(store)
+    result = handlers.update_request({"party_size": 8}, RESTAURANT, store)
+    assert result.startswith("ERROR")
+    assert store == before
+
+
+def test_update_unknown_id_is_an_error():
+    store = store_with_one_booking()
+    before = copy.deepcopy(store)
+    result = handlers.update_request({"request_id": 7, "party_size": 8}, RESTAURANT, store)
+    assert result.startswith("ERROR")
+    assert store == before
+
+
+def test_cannot_update_a_cancellation():
+    store = store_with_one_booking()
+    handlers.submit_cancellation({"name": "דנה", "date": "2026-11-05"}, store)
+    store[1]["id"] = 2   # whatever id a cancellation has, it's not a booking
+    before = copy.deepcopy(store)
+    result = handlers.update_request({"request_id": 2, "party_size": 8}, RESTAURANT, store)
+    assert result.startswith("ERROR")
+    assert store == before
+
+
+def test_update_over_max_party_is_rejected_and_old_request_kept():
+    store = store_with_one_booking()
+    before = copy.deepcopy(store)
+    result = handlers.update_request({"request_id": 1, "party_size": 17}, RESTAURANT, store)
+    assert result.startswith("ERROR")
+    assert store == before
+
+
+def test_update_into_blackout_window_is_rejected():
+    store = store_with_one_booking()          # 2026-11-05 is a Thursday
+    before = copy.deepcopy(store)
+    result = handlers.update_request({"request_id": 1, "time": "13:00"}, RESTAURANT, store)
+    assert result.startswith("ERROR")
+    assert store == before
+
+
+def test_update_bad_zone_is_rejected():
+    store = store_with_one_booking()
+    before = copy.deepcopy(store)
+    result = handlers.update_request({"request_id": 1, "zone": "bar"}, RESTAURANT, store)
+    assert result.startswith("ERROR")
+    assert store == before
+
+
+def test_update_into_the_past_is_rejected():
+    store = store_with_one_booking()
+    before = copy.deepcopy(store)
+    result = handlers.update_request({"request_id": 1, "date": "2026-11-03"},
+                                     RESTAURANT, store, now=NOW)
+    assert result.startswith("ERROR")
+    assert store == before
+
+
+def test_run_tool_routes_to_update_request_with_now():
+    store = store_with_one_booking()
+    result = handlers.run_tool("update_request", {"request_id": 1, "date": "2026-11-03"},
+                               RESTAURANT, store, now=NOW)
+    assert result.startswith("ERROR")          # proves now reached the guardrail
+    ok = handlers.run_tool("update_request", {"request_id": 1, "party_size": 4},
+                           RESTAURANT, store, now=NOW)
+    assert not ok.startswith("ERROR")
+    assert store[0]["party_size"] == 4
