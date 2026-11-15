@@ -127,8 +127,9 @@ def submit_cancellation(args, store):
     valid = args.copy()
     valid["type"] = "cancellation"
     valid["status"] = "pending"
+    valid["id"] = len(store) + 1
     store.append(valid)
-    return "Cancellation request sent to the manager, status: pending, tell the guest you'll update them once the request is confirmed"
+    return f"Cancellation request #{valid["id"]}  sent to the manager, status: pending, tell the guest you'll update them once the request is confirmed"
 
 def run_tool(name, args, restaurant, store, now=None):
   if name == "submit_request":
