@@ -42,6 +42,3 @@ def suggest_time(store, request_id, new_time, restaurant, now=None):
     pending["status"] = "suggested"
     pending["suggested_time"] = new_time
     return f"request #{pending["id"]}: suggested {pending["suggested_time"]} to the guest"
-
-  
-

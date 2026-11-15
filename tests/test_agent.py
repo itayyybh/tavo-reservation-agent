@@ -254,3 +254,27 @@ def test_run_turn_passes_now_so_past_bookings_are_refused():
                    restaurant=RESTAURANT, store=store, now=datetime(2026, 11, 4, 12, 0))
     assert store == []
     assert client.calls[1]["messages"][-1]["content"][0]["content"].startswith("ERROR")
+
+
+# ---------- step 5.2: run_turn passes the conversation id to the tools ----------
+# run_turn(..., now=None, conversation_id=None) passes conversation_id on to
+# handlers.run_tool. The model never sees it and never sends it.
+
+def test_run_turn_passes_conversation_id_to_the_store():
+    store = []
+    client = FakeClient([
+        reply("tool_use", tool_call("t1", "submit_request", {
+            "name": "דנה", "date": "2026-11-05", "time": "20:00",
+            "party_size": 2, "zone": "inside"})),
+        reply("end_turn", text("הבקשה נשלחה")),
+    ])
+    agent.run_turn(client=client, messages=start("כן"), system="S", tools=[],
+                   restaurant=RESTAURANT, store=store, conversation_id="c1")
+    assert store[0]["conversation_id"] == "c1"
+
+
+def test_conversation_id_is_not_sent_to_the_model():
+    client = FakeClient([reply("end_turn", text("שלום"))])
+    agent.run_turn(client=client, messages=start("היי"), system="S", tools=[],
+                   restaurant=RESTAURANT, store=[], conversation_id="c1")
+    assert "c1" not in str(client.calls[0])

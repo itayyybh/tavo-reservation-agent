@@ -1,42 +1,66 @@
 import handlers
 
+
 def build_system_prompt(restaurant, now):
-  date = now.strftime("%Y-%m-%d")
-  day = now.strftime("%A")
-  hours = restaurant["hours"]
-  phone = restaurant["phone"]
-  no_booking_window = restaurant["no_booking_window"]
+    date = now.strftime("%Y-%m-%d")
+    day = now.strftime("%A")
+    hours = restaurant["hours"]
+    phone = restaurant["phone"]
+    no_booking_window = restaurant["no_booking_window"]
 
-  rules = "You are Jolie's reservations bot, reply in the guest's language, in plain text without markdown. Summarize and ask for confirmation before submitting: not only bookings, cancellation requests also. Use answer_faq for any question about the restaurant — never answer from general knowledge. If you can’t help, give the phone number. You don’t know table availability. Never say a time is available or free — every request is pending until the manager confirms."
+    rules = "You are Jolie's reservations bot, reply in the guest's language, in plain text without markdown. Summarize and ask for confirmation before submitting: not only bookings, cancellation requests also. Use answer_faq for any question about the restaurant — never answer from general knowledge. If you can’t help, give the phone number. You don’t know table availability. Never say a time is available or free — every request is pending until the manager confirms."
 
-  sentence = f"Today: {date} ({day}) \nOpening hours: {hours} \nNo reservations: {no_booking_window} \nPhone: {phone} \n{rules}"
+    sentence = f"Today: {date} ({day}) \nOpening hours: {hours} \nNo reservations: {no_booking_window} \nPhone: {phone} \n{rules}"
 
-  return sentence
+    return sentence
 
-def run_turn(client, messages, system, tools, restaurant, store, model="claude-haiku-5-5", max_iterations=5, now=None):
-  decline_message = f"Sorry I couldn't complete that. Please call us at {restaurant["phone"]}"
 
-  for _ in range(max_iterations):
-    kept = []
-    response = client.messages.create(model=model, max_tokens=1500, system=system, tools=tools, messages=messages)
-    messages.append({"role": "assistant", "content": response.content})
+def run_turn(
+    client,
+    messages,
+    system,
+    tools,
+    restaurant,
+    store,
+    model="claude-haiku-5-5",
+    max_iterations=5,
+    now=None,
+    conversation_id=None,
+):
+    decline_message = (
+        f"Sorry I couldn't complete that. Please call us at {restaurant["phone"]}"
+    )
 
-    if response.stop_reason == "end_turn":
-      for block in response.content:
-          if block.type == "text":
-            kept.append(block.text)
-      return "".join(kept)
+    for _ in range(max_iterations):
+        kept = []
+        response = client.messages.create(
+            model=model, max_tokens=1500, system=system, tools=tools, messages=messages
+        )
+        messages.append({"role": "assistant", "content": response.content})
 
-    if not response.stop_reason == "tool_use":
-      return decline_message
-    
+        if response.stop_reason == "end_turn":
+            for block in response.content:
+                if block.type == "text":
+                    kept.append(block.text)
+            return "".join(kept)
 
-    answers = []
-    for b in response.content:
-      if b.type == "tool_use":
-        result = handlers.run_tool(b.name, b.input, restaurant, store, now=now)
-        answers.append({"type": "tool_result", "tool_use_id": b.id, "content": result})
-    messages.append({"role": "user", "content": answers})
+        if not response.stop_reason == "tool_use":
+            return decline_message
 
-  return decline_message
+        answers = []
+        for b in response.content:
+            if b.type == "tool_use":
+                result = handlers.run_tool(
+                    b.name,
+                    b.input,
+                    restaurant,
+                    store,
+                    now=now,
+                    conversation_id=conversation_id,
+                )
+                answers.append(
+                    {"type": "tool_result", "tool_use_id": b.id, "content": result}
+                )
+        messages.append({"role": "user", "content": answers})
 
+    return decline_message

@@ -536,3 +536,65 @@ def test_run_tool_routes_to_update_request_with_now():
                            RESTAURANT, store, now=NOW)
     assert not ok.startswith("ERROR")
     assert store[0]["party_size"] == 4
+
+
+# ---------- step 5.2: conversation_id ----------
+# submit_request(args, restaurant, store, now=None, conversation_id=None)
+# submit_cancellation(args, store, conversation_id=None)
+#   When conversation_id is given, save it on the stored entry under
+#   "conversation_id". CODE sets it, after copying args — so even if the model
+#   puts a "conversation_id" in args, the real one wins.
+#   When it's not given, the entry has no conversation_id (or None).
+# run_tool(name, args, restaurant, store, now=None, conversation_id=None)
+#   passes conversation_id on to submit_request and submit_cancellation.
+# update_request keeps the entry's conversation_id as it was.
+
+def test_booking_remembers_its_conversation():
+    store = []
+    handlers.submit_request(good_booking(), RESTAURANT, store, conversation_id="c1")
+    assert store[0]["conversation_id"] == "c1"
+
+
+def test_booking_without_conversation_id_still_works():
+    store = []
+    handlers.submit_request(good_booking(), RESTAURANT, store)
+    assert store[0].get("conversation_id") is None
+
+
+def test_model_cannot_choose_the_conversation_id():
+    store = []
+    args = good_booking()
+    args["conversation_id"] = "someone-else"
+    handlers.submit_request(args, RESTAURANT, store, conversation_id="c1")
+    assert store[0]["conversation_id"] == "c1"
+
+
+def test_cancellation_remembers_its_conversation():
+    store = []
+    handlers.submit_cancellation({"name": "דנה", "date": "2026-11-05"}, store,
+                                 conversation_id="c1")
+    assert store[0]["conversation_id"] == "c1"
+
+
+def test_rejected_booking_stores_nothing_even_with_conversation_id():
+    store = []
+    bad = good_booking()
+    bad["party_size"] = 99
+    handlers.submit_request(bad, RESTAURANT, store, conversation_id="c1")
+    assert store == []
+
+
+def test_run_tool_passes_conversation_id_to_both_submits():
+    store = []
+    handlers.run_tool("submit_request", good_booking(), RESTAURANT, store,
+                      conversation_id="c1")
+    handlers.run_tool("submit_cancellation", {"name": "דנה", "date": "2026-11-05"},
+                      RESTAURANT, store, conversation_id="c1")
+    assert [e["conversation_id"] for e in store] == ["c1", "c1"]
+
+
+def test_update_keeps_the_conversation_id():
+    store = []
+    handlers.submit_request(good_booking(), RESTAURANT, store, conversation_id="c1")
+    handlers.update_request({"request_id": 1, "party_size": 4}, RESTAURANT, store)
+    assert store[0]["conversation_id"] == "c1"

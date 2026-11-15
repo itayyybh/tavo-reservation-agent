@@ -71,7 +71,7 @@ def validate_booking(args, restaurant, now=None):
 
 
 
-def submit_request(args, restaurant, store, now=None):
+def submit_request(args, restaurant, store, now=None, conversation_id=None):
   errors = validate_booking(args, restaurant, now=now)
 
   if errors:
@@ -81,6 +81,7 @@ def submit_request(args, restaurant, store, now=None):
     args_copy["type"] = "booking"
     args_copy["status"] = "pending"
     args_copy["id"] = len(store) + 1
+    args_copy["conversation_id"] = conversation_id
     store.append(args_copy)
     return f"Request #{args_copy["id"]} sent to the manager status: pending,  tell the guest you'll update them once it's confirmed"
   
@@ -107,7 +108,7 @@ def update_request(args, restaurant, store, now=None):
 
 
 
-def submit_cancellation(args, store):
+def submit_cancellation(args, store, conversation_id=None):
   errors = []
   required_fields = {"name", "date"}
   for field in required_fields:
@@ -128,15 +129,16 @@ def submit_cancellation(args, store):
     valid["type"] = "cancellation"
     valid["status"] = "pending"
     valid["id"] = len(store) + 1
+    valid["conversation_id"] = conversation_id
     store.append(valid)
     return f"Cancellation request #{valid["id"]}  sent to the manager, status: pending, tell the guest you'll update them once the request is confirmed"
 
-def run_tool(name, args, restaurant, store, now=None):
+def run_tool(name, args, restaurant, store, now=None, conversation_id=None):
   if name == "submit_request":
-    return submit_request(args, restaurant, store, now=now)
+    return submit_request(args, restaurant, store, now=now, conversation_id=conversation_id)
 
   elif name == "submit_cancellation":
-    return submit_cancellation(args, store)
+    return submit_cancellation(args, store, conversation_id=conversation_id)
 
   elif name == "answer_faq":
     return answer_faq(args, restaurant)
