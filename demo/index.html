@@ -34,6 +34,14 @@
   .req { border:1px solid var(--border); border-radius:8px; padding:10px; margin-top:10px; font-size:14px; line-height:1.6; }
   .tag { display:inline-block; font-size:12px; padding:1px 8px; border-radius:10px; background:var(--pending-bg); color:var(--pending); }
   .empty { color:var(--muted); font-size:14px; }
+  .tag.confirmed { background:var(--guest); color:var(--guest-text); }
+  .tag.declined { background:#FCEBEB; color:#A32D2D; }
+  .tag.suggested { background:var(--bot); color:var(--text); }
+  .actions { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+  .actions button { padding:5px 10px; font-size:13px; }
+  .actions input { flex:1 1 70px; min-width:0; padding:5px 8px; font-size:13px; }
+  .note { color:var(--muted); font-size:12px; margin-top:6px; }
+  .bot.event { border-inline-start:3px solid var(--accent); }
 </style>
 </head>
 <body>
@@ -83,16 +91,70 @@
         el.className = 'req';
         const kind = r.type === 'cancellation' ? 'ביטול' : 'הזמנה';
         const lines = [
-          `<b>${kind}</b> <span class="tag">${r.status}</span>`,
+          `<b>${kind} #${r.id}</b> <span class="tag ${r.status}">${r.status}</span>`,
           `שם: ${r.name ?? ''}`, `תאריך: ${r.date ?? ''} ${r.time ?? ''}`,
         ];
         if (r.party_size) lines.push(`סועדים: ${r.party_size}`);
         if (r.zone) lines.push(`אזור: ${r.zone}`);
         if (r.notes) lines.push(`הערות: ${r.notes}`);
+        if (r.suggested_time) lines.push(`הוצעה שעה: ${r.suggested_time}`);
+        if (r.decline_reason) lines.push(`סיבה: ${r.decline_reason}`);
+        if (r.updated) lines.push('<i>עודכן ע״י האורח</i>');
         el.innerHTML = lines.join('<br>');
+        if (r.status === 'pending') el.appendChild(actionsFor(r));
         box.appendChild(el);
       });
     } catch (e) { box.innerHTML = '<p class="empty">לא ניתן לטעון</p>'; }
+  }
+
+  // Manager buttons. No browser prompt() dialogs — the inputs are inline.
+  function actionsFor(r) {
+    const wrap = document.createElement('div');
+    const row = document.createElement('div');
+    row.className = 'actions';
+    const extra = document.createElement('input');
+    extra.dir = 'auto';
+    extra.placeholder = r.type === 'booking' ? 'סיבה / שעה 21:00' : 'סיבה';
+    extra.setAttribute('aria-label', 'Reason or suggested time');
+    const btn = (label, action, cls) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.textContent = label;
+      if (cls) b.className = cls;
+      b.onclick = () => managerAct(r.id, action, extra.value.trim(), wrap);
+      return b;
+    };
+    row.append(btn('אישור', 'confirm'), btn('דחייה', 'decline', 'secondary'));
+    if (r.type === 'booking') row.append(btn('הצע שעה', 'suggest', 'secondary'));
+    row.append(extra);
+    wrap.appendChild(row);
+    return wrap;
+  }
+
+  async function managerAct(id, action, extra, wrap) {
+    wrap.querySelectorAll('button').forEach(b => b.disabled = true);
+    const body = {action};
+    if (action === 'decline') body.reason = extra;
+    if (action === 'suggest') body.time = extra;
+    const note = document.createElement('div');
+    note.className = 'note';
+    note.textContent = 'שולח לאורח…';
+    wrap.appendChild(note);
+    try {
+      const data = await (await fetch('/api/manager/' + id, {
+        method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)
+      })).json();
+      if (data.result.startsWith('ERROR')) {
+        note.textContent = data.result;
+        wrap.querySelectorAll('button').forEach(b => b.disabled = false);
+        return;
+      }
+      // The demo shows one chat. On WhatsApp this would be pushed to the guest's phone.
+      if (data.notified && data.conversation_id === sessionId) bubble(data.notified, 'bot event');
+      else if (!data.notified) note.textContent = 'השיחה אופסה — אין למי להודיע';
+    } catch (e) {
+      note.textContent = 'שגיאה בשרת — בדקו את הטרמינל';
+    }
+    refreshRequests();
   }
 
   document.getElementById('f').addEventListener('submit', async (e) => {

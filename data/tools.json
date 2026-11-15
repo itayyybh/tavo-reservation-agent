@@ -57,6 +57,18 @@
     },
     "required": ["request_id"]
   }
+}, 
+
+{
+  "name": "accept_suggestion",
+  "description": "use when the guest agreed to a time the manager suggested, if the guest wants a different time, use update_request",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "request_id": {"type":"integer", "description": "The requesy number in the '[SYSTEM] #N manager suggests' message"}
+    },
+    "required": ["request_id"]
+  }
 }
 ]
 

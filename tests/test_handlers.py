@@ -598,3 +598,85 @@ def test_update_keeps_the_conversation_id():
     handlers.submit_request(good_booking(), RESTAURANT, store, conversation_id="c1")
     handlers.update_request({"request_id": 1, "party_size": 4}, RESTAURANT, store)
     assert store[0]["conversation_id"] == "c1"
+
+
+# ---------- step 5.3: answering a suggested time ----------
+# accept_suggestion(args, store) -> str        (a MODEL tool)
+#   args = {"request_id": N}. The booking must have status "suggested".
+#   -> "time" becomes the suggested_time, "suggested_time" is removed,
+#      status "confirmed" (the manager already offered it — option A).
+#   Message contains "#<id>" and "confirmed".
+#   Missing id / unknown id / not "suggested" -> "ERROR ...", store unchanged.
+#   The model never sends the time — code takes it from the store.
+#
+# The guest says NO to the suggested time (option B): the model uses
+# update_request with the time the guest wants instead. update_request on a
+# "suggested" booking -> status back to "pending", "suggested_time" removed
+# (the manager has to look at it again).
+#
+# run_tool routes "accept_suggestion".
+
+def store_with_suggestion():
+    store = []
+    handlers.submit_request(good_booking(), RESTAURANT, store)       # #1, 20:00
+    store[0]["status"] = "suggested"          # what manager.suggest_time leaves
+    store[0]["suggested_time"] = "21:00"
+    return store
+
+
+def test_accept_suggestion_confirms_the_new_time():
+    store = store_with_suggestion()
+    result = handlers.accept_suggestion({"request_id": 1}, store)
+    assert store[0]["time"] == "21:00"
+    assert store[0]["status"] == "confirmed"
+    assert "suggested_time" not in store[0]
+    assert "#1" in result and "confirmed" in result.lower()
+
+
+def test_accept_suggestion_ignores_a_time_sent_by_the_model():
+    store = store_with_suggestion()
+    handlers.accept_suggestion({"request_id": 1, "time": "22:30"}, store)
+    assert store[0]["time"] == "21:00"
+
+
+def test_accept_suggestion_on_a_pending_request_is_an_error():
+    store = []
+    handlers.submit_request(good_booking(), RESTAURANT, store)
+    before = copy.deepcopy(store)
+    assert handlers.accept_suggestion({"request_id": 1}, store).startswith("ERROR")
+    assert store == before
+
+
+def test_accept_suggestion_unknown_id_is_an_error():
+    store = store_with_suggestion()
+    before = copy.deepcopy(store)
+    assert handlers.accept_suggestion({"request_id": 9}, store).startswith("ERROR")
+    assert store == before
+
+
+def test_accept_suggestion_missing_id_is_an_error():
+    store = store_with_suggestion()
+    before = copy.deepcopy(store)
+    assert handlers.accept_suggestion({}, store).startswith("ERROR")
+    assert store == before
+
+
+def test_run_tool_routes_to_accept_suggestion():
+    store = store_with_suggestion()
+    handlers.run_tool("accept_suggestion", {"request_id": 1}, RESTAURANT, store)
+    assert store[0]["status"] == "confirmed"
+
+
+def test_guest_asks_for_another_time_instead_of_the_suggestion():
+    store = store_with_suggestion()
+    handlers.update_request({"request_id": 1, "time": "19:00"}, RESTAURANT, store)
+    assert store[0]["time"] == "19:00"
+    assert store[0]["status"] == "pending"
+    assert "suggested_time" not in store[0]
+
+
+def test_update_on_a_pending_request_stays_pending():
+    store = []
+    handlers.submit_request(good_booking(), RESTAURANT, store)
+    handlers.update_request({"request_id": 1, "party_size": 4}, RESTAURANT, store)
+    assert store[0]["status"] == "pending"
