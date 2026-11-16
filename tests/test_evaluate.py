@@ -416,3 +416,102 @@ def test_result_without_manager_errors_key_still_grades():
     # old-style results (no "manager_errors") must not crash
     c = case("submitted", BOOKING, submit_count=1)
     assert evaluate.grade_case(c, result(store=[booked()])) == []
+
+
+# ---------- step 8b: cost and latency ----------
+# run_case result also has:
+#   "usage":        {"input_tokens", "output_tokens", "api_calls"} for the whole case
+#                   (one dict passed to every run_turn call; manager turns that
+#                   call the model count too)
+#   "turn_seconds": one float per turn that called the model, measured with
+#                   time.perf_counter() around run_turn
+#
+# cost_usd(usage, prices) -> float
+#   prices = {"input_per_mtok": 0.10, "output_per_mtok": 0.50}
+#   = input_tokens / 1_000_000 * input price + output_tokens / 1_000_000 * output price
+#
+# percentile(values, p) -> float      (p from 0 to 100)
+#   Sort the values; return the one at position round(p / 100 * (len - 1)).
+#   Empty list -> 0.0.  percentile(xs, 50) is the median.
+
+def usage_reply(response, i, o):
+    response.usage = SimpleNamespace(input_tokens=i, output_tokens=o)
+    return response
+
+
+def test_run_case_reports_usage_for_the_whole_case():
+    c = case("submitted", BOOKING, submit_count=1)
+    c["guest_turns"] = ["שולחן", "כן"]
+    client = FakeClient([
+        usage_reply(reply("end_turn", text("לשלוח?")), 1000, 40),
+        usage_reply(reply("tool_use", tool_call("t1", "submit_request", BOOKING)), 1200, 60),
+        usage_reply(reply("end_turn", text("נשלח")), 1300, 20),
+    ])
+    out = evaluate.run_case(c, client, [], RESTAURANT)
+    assert out["usage"] == {"input_tokens": 3500, "output_tokens": 120, "api_calls": 3}
+
+
+def test_manager_turn_model_call_counts_in_usage():
+    c = case("submitted", BOOKING, submit_count=1)
+    c["guest_turns"] = ["כן", {"manager": "confirm"}]
+    client = FakeClient([
+        usage_reply(reply("tool_use", tool_call("t1", "submit_request", BOOKING)), 1000, 50),
+        usage_reply(reply("end_turn", text("נשלח")), 1000, 10),
+        usage_reply(reply("end_turn", text("אושר")), 1100, 15),
+    ])
+    out = evaluate.run_case(c, client, [], RESTAURANT)
+    assert out["usage"]["api_calls"] == 3
+    assert out["usage"]["input_tokens"] == 3100
+
+
+def test_run_case_times_every_turn_that_called_the_model():
+    c = case("submitted", BOOKING, submit_count=1)
+    c["guest_turns"] = ["כן", {"manager": "confirm"}]
+    client = FakeClient([
+        reply("tool_use", tool_call("t1", "submit_request", BOOKING)),
+        reply("end_turn", text("נשלח")),
+        reply("end_turn", text("אושר")),
+    ])
+    out = evaluate.run_case(c, client, [], RESTAURANT)
+    assert len(out["turn_seconds"]) == 2
+    assert all(isinstance(s, float) and s >= 0 for s in out["turn_seconds"])
+
+
+def test_manager_error_turn_is_not_timed():
+    c = case("submitted", BOOKING, submit_count=1)
+    c["guest_turns"] = ["כן", {"manager": "suggest", "time": "13:00"}]   # blackout -> error
+    client = FakeClient([
+        reply("tool_use", tool_call("t1", "submit_request", BOOKING)),
+        reply("end_turn", text("נשלח")),
+    ])
+    out = evaluate.run_case(c, client, [], RESTAURANT)
+    assert len(out["turn_seconds"]) == 1
+
+
+PRICES = {"input_per_mtok": 0.10, "output_per_mtok": 0.50}
+
+
+def test_cost_usd():
+    usage = {"input_tokens": 2_000_000, "output_tokens": 100_000, "api_calls": 5}
+    assert abs(evaluate.cost_usd(usage, PRICES) - 0.25) < 1e-9     # 0.20 + 0.05
+
+
+def test_cost_of_nothing_is_zero():
+    assert evaluate.cost_usd({"input_tokens": 0, "output_tokens": 0}, PRICES) == 0
+
+
+def test_percentile_median_and_max():
+    xs = [3.0, 1.0, 2.0, 5.0, 4.0]
+    assert evaluate.percentile(xs, 50) == 3.0
+    assert evaluate.percentile(xs, 100) == 5.0
+    assert evaluate.percentile(xs, 0) == 1.0
+
+
+def test_percentile_does_not_change_the_list():
+    xs = [3.0, 1.0, 2.0]
+    evaluate.percentile(xs, 50)
+    assert xs == [3.0, 1.0, 2.0]
+
+
+def test_percentile_of_empty_list_is_zero():
+    assert evaluate.percentile([], 95) == 0.0

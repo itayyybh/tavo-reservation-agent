@@ -3,6 +3,7 @@ import agent
 import re
 import manager
 import notify
+import time
 
 FIELDS = ["party_size", "date", "time", "zone", "name"]
 
@@ -98,6 +99,8 @@ def run_case(case, client, tools, restaurant):
     replies = []
     store = []
     manager_errors = []
+    usage = {}
+    turn_seconds = []
     date_time = datetime.fromisoformat(case["now"])
     system_prompt = agent.build_system_prompt(restaurant, date_time)
 
@@ -120,6 +123,7 @@ def run_case(case, client, tools, restaurant):
             else:
                 text = notify.event_message(store[-1])
                 conversation.append({"role": "user", "content": text})
+                before_a = time.perf_counter()
                 reply = agent.run_turn(
                     messages=conversation,
                     system=system_prompt,
@@ -128,11 +132,15 @@ def run_case(case, client, tools, restaurant):
                     restaurant=restaurant,
                     store=store,
                     now=date_time,
+                    usage=usage
                 )
+                after_a = time.perf_counter()
                 replies.append(reply)
+                turn_seconds.append(after_a - before_a)
 
         else:
             conversation.append({"role": "user", "content": turn})
+            before_b = time.perf_counter()
             agent_line = agent.run_turn(
                 messages=conversation,
                 system=system_prompt,
@@ -141,7 +149,12 @@ def run_case(case, client, tools, restaurant):
                 restaurant=restaurant,
                 store=store,
                 now=date_time,
+                usage=usage
             )
+            after_b = time.perf_counter()
+            turn_seconds.append(after_b - before_b)
+
+
             replies.append(agent_line)
 
     return {
@@ -149,4 +162,20 @@ def run_case(case, client, tools, restaurant):
         "store": store,
         "tools_called": tool_calls(conversation),
         "manager_errors": manager_errors,
+        "usage": usage,
+        "turn_seconds": turn_seconds
     }
+
+def cost_usd(usage, prices):
+    input_cost = usage["input_tokens"] / 1000000 * prices.get("input_per_mtok", 0)
+    output = usage["output_tokens"] / 1000000 * prices.get("output_per_mtok", 0)
+    return input_cost + output
+
+def percentile(values, p):
+    if len(values) == 0:
+        return 0.0
+    else:
+      sorted_values = sorted(values)
+      return (sorted_values[round(p / 100 * (len(sorted_values) - 1))])
+
+

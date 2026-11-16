@@ -278,3 +278,44 @@ def test_conversation_id_is_not_sent_to_the_model():
     agent.run_turn(client=client, messages=start("היי"), system="S", tools=[],
                    restaurant=RESTAURANT, store=[], conversation_id="c1")
     assert "c1" not in str(client.calls[0])
+
+
+# ---------- step 8b: counting tokens ----------
+# run_turn(..., usage=None)
+#   If usage is a dict, add each API call's numbers to it:
+#     usage["input_tokens"]  += response.usage.input_tokens
+#     usage["output_tokens"] += response.usage.output_tokens
+#     usage["api_calls"]     += 1
+#   Start missing keys at 0. A response with no .usage (like old fakes) counts
+#   as 0 tokens but still 1 api call. usage=None -> do nothing (old callers).
+
+def with_usage(response, input_tokens, output_tokens):
+    response.usage = SimpleNamespace(input_tokens=input_tokens, output_tokens=output_tokens)
+    return response
+
+
+def test_run_turn_adds_up_tokens_over_every_api_call():
+    usage = {}
+    client = FakeClient([
+        with_usage(reply("tool_use", tool_call("t1", "answer_faq", {"topic": "parking"})), 1000, 50),
+        with_usage(reply("end_turn", text("יש חניון")), 1100, 30),
+    ])
+    agent.run_turn(client=client, messages=start("יש חניה?"), system="S", tools=[],
+                   restaurant=RESTAURANT, store=[], usage=usage)
+    assert usage == {"input_tokens": 2100, "output_tokens": 80, "api_calls": 2}
+
+
+def test_run_turn_keeps_adding_to_the_same_usage_dict():
+    usage = {"input_tokens": 500, "output_tokens": 10, "api_calls": 1}
+    client = FakeClient([with_usage(reply("end_turn", text("היי")), 100, 5)])
+    agent.run_turn(client=client, messages=start("היי"), system="S", tools=[],
+                   restaurant=RESTAURANT, store=[], usage=usage)
+    assert usage == {"input_tokens": 600, "output_tokens": 15, "api_calls": 2}
+
+
+def test_response_without_usage_counts_zero_tokens():
+    usage = {}
+    client = FakeClient([reply("end_turn", text("היי"))])
+    agent.run_turn(client=client, messages=start("היי"), system="S", tools=[],
+                   restaurant=RESTAURANT, store=[], usage=usage)
+    assert usage == {"input_tokens": 0, "output_tokens": 0, "api_calls": 1}

@@ -25,6 +25,8 @@ def run_turn(
     max_iterations=5,
     now=None,
     conversation_id=None,
+    usage=None,
+
 ):
     decline_message = (
         f"Sorry I couldn't complete that. Please call us at {restaurant["phone"]}"
@@ -35,6 +37,16 @@ def run_turn(
         response = client.messages.create(
             model=model, max_tokens=1500, system=system, tools=tools, messages=messages
         )
+        in_out = getattr(response, "usage", None)
+        if isinstance(usage, dict):
+            if in_out:
+              usage["input_tokens"] = usage.get("input_tokens", 0) + in_out.input_tokens
+              usage["output_tokens"] = usage.get("output_tokens", 0) + in_out.output_tokens
+              usage["api_calls"] = usage.get("api_calls", 0) + 1
+            else:
+              usage["input_tokens"] = usage.get("input_tokens", 0) + 0
+              usage["output_tokens"] = usage.get("output_tokens", 0) + 0
+              usage["api_calls"] = usage.get("api_calls", 0) + 1
         messages.append({"role": "assistant", "content": response.content})
 
         if response.stop_reason == "end_turn":
