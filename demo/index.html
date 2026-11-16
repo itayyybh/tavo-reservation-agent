@@ -42,6 +42,9 @@
   .actions input { flex:1 1 70px; min-width:0; padding:5px 8px; font-size:13px; }
   .note { color:var(--muted); font-size:12px; margin-top:6px; }
   .bot.event { border-inline-start:3px solid var(--accent); }
+  #gate { display:none; gap:8px; align-items:center; margin:0 0 16px; padding:12px; }
+  #gate.show { display:flex; }
+  #gate p { margin:0; font-size:14px; color:var(--muted); }
 </style>
 </head>
 <body>
@@ -49,6 +52,11 @@
   <div>
     <h1>הבוט של קפה ג'ולי — דמו</h1>
     <p class="sub">כל הודעה עוברת דרך run_turn האמיתי. הבקשות נשמרות כ־pending ומופיעות בתצוגת המנהל.</p>
+    <form id="gate" class="card">
+      <p>קוד גישה לדמו:</p>
+      <input id="code" dir="ltr" autocomplete="off" aria-label="Access code">
+      <button type="submit">כניסה</button>
+    </form>
     <div class="card">
       <div id="log" aria-live="polite"></div>
       <form id="f">
@@ -70,6 +78,27 @@
   const send = document.getElementById('send');
   let sessionId = crypto.randomUUID();
 
+  // Access code: kept in this browser only; every /api call sends it.
+  const gate = document.getElementById('gate');
+  let demoCode = '';
+  try { demoCode = localStorage.getItem('demoCode') || ''; } catch (e) {}
+  function needCode() { gate.classList.add('show'); document.getElementById('code').focus(); }
+  gate.addEventListener('submit', (e) => {
+    e.preventDefault();
+    demoCode = document.getElementById('code').value.trim();
+    try { localStorage.setItem('demoCode', demoCode); } catch (err) {}
+    gate.classList.remove('show');
+    refreshRequests();
+  });
+  async function api(path, options = {}) {
+    const headers = {...(options.headers || {}), 'X-Demo-Code': demoCode};
+    if (options.body) headers['Content-Type'] = 'application/json';
+    const res = await fetch(path, {...options, headers});
+    if (res.status === 401) { needCode(); throw new Error('access code'); }
+    if (!res.ok) throw new Error(res.status);
+    return res.json();
+  }
+
   function bubble(text, cls) {
     const d = document.createElement('div');
     d.className = 'msg ' + cls;
@@ -83,7 +112,7 @@
   async function refreshRequests() {
     const box = document.getElementById('reqs');
     try {
-      const items = await (await fetch('/api/requests')).json();
+      const items = await api('/api/requests');
       if (!items.length) { box.innerHTML = '<p class="empty">אין בקשות עדיין</p>'; return; }
       box.innerHTML = '';
       items.slice().reverse().forEach(r => {
@@ -140,17 +169,15 @@
     note.textContent = 'שולח לאורח…';
     wrap.appendChild(note);
     try {
-      const data = await (await fetch('/api/manager/' + id, {
-        method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)
-      })).json();
+      const data = await api('/api/manager/' + id, {method: 'POST', body: JSON.stringify(body)});
       if (data.result.startsWith('ERROR')) {
         note.textContent = data.result;
         wrap.querySelectorAll('button').forEach(b => b.disabled = false);
         return;
       }
-      // The demo shows one chat. On WhatsApp this would be pushed to the guest's phone.
-      if (data.notified && data.conversation_id === sessionId) bubble(data.notified, 'bot event');
-      else if (!data.notified) note.textContent = 'השיחה אופסה — אין למי להודיע';
+      // The guest's page picks the notification up from its inbox (pollInbox) — on any device.
+      note.textContent = data.notified ? 'נשלחה הודעה לאורח' : 'אין למי להודיע (השיחה אופסה או שהגעתם למגבלה היומית)';
+      if (data.conversation_id === sessionId) pollInbox();
     } catch (e) {
       note.textContent = 'שגיאה בשרת — בדקו את הטרמינל';
     }
@@ -166,12 +193,7 @@
     const typing = bubble('…', 'bot typing');
     send.disabled = true;
     try {
-      const res = await fetch('/api/chat', {
-        method: 'POST', headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({session_id: sessionId, text})
-      });
-      if (!res.ok) throw new Error(res.status);
-      const data = await res.json();
+      const data = await api('/api/chat', {method: 'POST', body: JSON.stringify({session_id: sessionId, text})});
       typing.className = 'msg bot';
       typing.textContent = data.reply;
     } catch (err) {
@@ -184,12 +206,22 @@
   });
 
   document.getElementById('reset').addEventListener('click', async () => {
-    await fetch('/api/reset', {method: 'POST', headers: {'Content-Type': 'application/json'},
-                               body: JSON.stringify({session_id: sessionId})});
+    try { await api('/api/reset', {method: 'POST', body: JSON.stringify({session_id: sessionId})}); } catch (e) {}
     sessionId = crypto.randomUUID();
     log.innerHTML = '';
     input.focus();
   });
+
+  // Manager decisions reach this guest even when the manager is on another device.
+  async function pollInbox() {
+    if (!demoCode && gate.classList.contains('show')) return;
+    try {
+      const data = await api('/api/inbox?session_id=' + encodeURIComponent(sessionId));
+      data.messages.forEach(m => bubble(m, 'bot event'));
+    } catch (e) {}
+  }
+  setInterval(pollInbox, 3000);
+  setInterval(refreshRequests, 4000);
 
   refreshRequests();
   input.focus();
