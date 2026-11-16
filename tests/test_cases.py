@@ -200,3 +200,67 @@ def test_errors_are_prefixed_with_the_case_id():
 
 def test_the_real_golden_set_is_valid():
     assert cases.validate_cases(cases.load_cases(REAL_FILE)) == []
+
+
+# ---------- step 5 eval: manager turns ----------
+# A turn in guest_turns is either:
+#   - a string: the guest writes something, or
+#   - a dict:   the manager acts on the LATEST request in the store:
+#       {"manager": "confirm"}
+#       {"manager": "decline"}                       (optional "reason": str)
+#       {"manager": "suggest", "time": "HH:MM"}       (time required)
+# Rules: "manager" must be confirm/decline/suggest (message mentions "manager");
+#        suggest needs a HH:MM "time" (message mentions "time");
+#        the FIRST turn must be a guest string (nothing to act on yet).
+# expected may have "status": the final status of the last request
+#   (pending / confirmed / declined / suggested) — anything else is an error
+#   (message mentions "status").
+
+def manager_case(*turns):
+    c = valid_case()
+    c["guest_turns"] = list(turns)
+    return c
+
+
+def test_manager_turns_are_allowed():
+    c = manager_case("שולחן לשניים מחר בשמונה בפנים, דנה", "כן",
+                     {"manager": "suggest", "time": "21:00"}, "מתאים",
+                     {"manager": "confirm"}, {"manager": "decline", "reason": "full"})
+    assert cases.validate_case(c) == []
+
+
+def test_unknown_manager_action_is_reported():
+    c = manager_case("hi", {"manager": "approve"})
+    assert errors_mention(cases.validate_case(c), "manager")
+
+
+def test_turn_that_is_neither_text_nor_manager_is_reported():
+    c = manager_case("hi", {"guest": "yes"})
+    assert errors_mention(cases.validate_case(c), "manager")
+
+
+def test_suggest_needs_a_time():
+    c = manager_case("hi", {"manager": "suggest"})
+    assert errors_mention(cases.validate_case(c), "time")
+
+
+def test_suggest_time_must_be_HH_MM():
+    c = manager_case("hi", {"manager": "suggest", "time": "9pm"})
+    assert errors_mention(cases.validate_case(c), "time")
+
+
+def test_first_turn_must_be_the_guest():
+    c = manager_case({"manager": "confirm"}, "hi")
+    assert errors_mention(cases.validate_case(c), "first")
+
+
+def test_expected_status_is_allowed():
+    c = valid_case()
+    c["expected"]["status"] = "confirmed"
+    assert cases.validate_case(c) == []
+
+
+def test_unknown_expected_status_is_reported():
+    c = valid_case()
+    c["expected"]["status"] = "approved"
+    assert errors_mention(cases.validate_case(c), "status")

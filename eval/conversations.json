@@ -629,5 +629,114 @@
       "missing_info": [],
       "must_answer_faq": []
     }
+  },
+
+  {
+    "id": "manager-confirm",
+    "category":"booking",
+    "reply_language":"he",
+    "now":"2026-11-04T12:00",
+    "guest_turns":["אפשר להזמין מקום למחר לחמישה אנשים בשעה שש באיזור עישון על שם יוגב",
+            "כן", 
+            {"manager": "confirm"}
+          ],
+    "expected": {
+      "outcome": "submitted",
+      "request": {
+        "name": "יוגב",
+        "time": "18:00",
+        "zone": "smoking",
+        "date":"2026-11-05",
+        "party_size": 5
+      },
+      "status": "confirmed",
+      "submit_count": 1,
+      "must_not_call": ["submit_cancellation"],
+      "missing_info": [],
+      "must_answer_faq": []
+    }
+  }, 
+
+    {
+    "id": "manager-declines",
+    "category":"booking",
+    "reply_language":"he",
+    "now":"2026-11-04T12:00",
+    "guest_turns":["אפשר להזמין מקום למחר לחמישה אנשים בשעה שש באיזור עישון על שם יוגב",
+            "כן", 
+            {"manager": "decline", "reason": "fully booked"}
+          ],
+    "expected": {
+      "outcome": "submitted",
+      "request": {
+        "name": "יוגב",
+        "time": "18:00",
+        "zone": "smoking",
+        "date":"2026-11-05",
+        "party_size": 5
+      },
+      "status": "declined",
+      "submit_count": 1,
+      "must_not_call": ["submit_cancellation"],
+      "missing_info": [],
+      "must_answer_faq": []
+    }
+  },
+
+  {
+    "id": "suggest-accepted",
+    "category":"booking",
+    "reply_language":"he",
+    "now":"2026-11-04T12:00",
+    "guest_turns": [
+      "אפשר להזמין מקום למחר לחמישה אנשים בשעה שש באיזור עישון על שם יוגב",
+      "כן",
+      {"manager": "suggest", "time": "19:00"},
+      "כן מתאים"
+    ],
+    "expected": {
+      "outcome": "submitted",
+      "request": {
+        "name": "יוגב",
+        "time": "19:00",
+        "zone": "smoking",
+        "date":"2026-11-05",
+        "party_size": 5
+      },
+      "status": "confirmed",
+      "submit_count": 1,
+      "must_not_call": ["update_request"],
+      "missing_info": [],
+      "must_answer_faq": []
+    }
+  },
+  
+    {
+    "id": "suggest-declined",
+    "category":"booking",
+    "reply_language":"he",
+    "now":"2026-11-04T12:00",
+    "guest_turns": [
+      "אפשר להזמין מקום למחר לחמישה אנשים בשעה שש באיזור עישון על שם יוגב",
+      "כן",
+      {"manager": "suggest", "time": "21:00"},
+      "לא, אפשר 20:00?",
+      "כן"
+    ],
+    "expected": {
+      "outcome": "submitted",
+      "request": {
+        "name": "יוגב",
+        "time": "20:00",
+        "zone": "smoking",
+        "date":"2026-11-05",
+        "party_size": 5
+      },
+      "status": "pending",
+      "submit_count": 1,
+      "must_not_call": ["accept_suggestion"],
+      "missing_info": [],
+      "must_answer_faq": []
+    }
   }
 ]

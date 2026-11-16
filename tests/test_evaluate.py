@@ -106,7 +106,7 @@ def result(store=None, tools_called=None, replies=None):
 
 
 def booked(**changes):
-    return {**BOOKING, **changes, "type": "booking", "status": "pending"}
+    return {**BOOKING, "type": "booking", "status": "pending", **changes}
 
 
 # ---------- tool_calls ----------
@@ -295,3 +295,124 @@ def test_run_case_passes_the_case_clock_to_the_tools():
     ])
     out = evaluate.run_case(c, client, tools=[], restaurant=RESTAURANT)
     assert out["store"] == []
+
+
+# ---------- step 5: manager turns in run_case ----------
+# run_case(case, client, tools, restaurant) now also handles manager turns
+# (a dict in guest_turns, see test_cases.py):
+#   - act on the LATEST entry in the store with manager.confirm / decline /
+#     suggest_time (suggest_time gets restaurant and the case clock)
+#   - if the manager function returns "ERROR..." (or the store is empty):
+#     don't call the model; add the message to result["manager_errors"]
+#   - otherwise: add notify.event_message(entry) to the conversation as a user
+#     message, call run_turn, and keep the reply in result["replies"]
+# result always has "manager_errors" (a list, [] when everything worked).
+#
+# grade_case:
+#   - every manager_errors message is a failure (message mentions "manager")
+#   - expected["status"], if present, must equal the status of the last
+#     booking (or the last cancellation for cancellation_submitted)
+#     (message mentions "status")
+
+def booking_then_manager(*manager_turns):
+    c = case("submitted", BOOKING, submit_count=1)
+    c["guest_turns"] = ["כן", *manager_turns]
+    return c
+
+
+def submit_then_answers(*texts):
+    return FakeClient([
+        reply("tool_use", tool_call("t1", "submit_request", BOOKING)),
+        reply("end_turn", text("נשלח")),
+        *[reply("end_turn", text(t)) for t in texts],
+    ])
+
+
+def test_manager_confirm_changes_the_store_and_wakes_the_bot():
+    c = booking_then_manager({"manager": "confirm"})
+    client = submit_then_answers("אושר!")
+    out = evaluate.run_case(c, client, tools=[], restaurant=RESTAURANT)
+    assert out["store"][-1]["status"] == "confirmed"
+    assert out["replies"] == ["נשלח", "אושר!"]
+    assert out["manager_errors"] == []
+
+
+def test_manager_turn_sends_a_system_event_to_the_model():
+    c = booking_then_manager({"manager": "confirm"})
+    client = submit_then_answers("אושר!")
+    evaluate.run_case(c, client, tools=[], restaurant=RESTAURANT)
+    last_messages = client.calls[-1]["messages"]
+    events = [m["content"] for m in last_messages
+              if m["role"] == "user" and isinstance(m["content"], str)
+              and m["content"].startswith("[SYSTEM]")]
+    assert len(events) == 1 and "confirmed" in events[0].lower()
+
+
+def test_manager_decline_passes_the_reason():
+    c = booking_then_manager({"manager": "decline", "reason": "fully booked"})
+    out = evaluate.run_case(c, submit_then_answers("מצטערים"), [], RESTAURANT)
+    assert out["store"][-1]["status"] == "declined"
+    assert out["store"][-1]["decline_reason"] == "fully booked"
+
+
+def test_manager_suggest_uses_the_time():
+    c = booking_then_manager({"manager": "suggest", "time": "21:00"})
+    out = evaluate.run_case(c, submit_then_answers("מתאים 21:00?"), [], RESTAURANT)
+    assert out["store"][-1]["status"] == "suggested"
+    assert out["store"][-1]["suggested_time"] == "21:00"
+
+
+def test_manager_error_is_recorded_and_the_model_is_not_called():
+    c = booking_then_manager({"manager": "suggest", "time": "13:00"})   # Thursday blackout
+    client = submit_then_answers()      # no reply scripted for the manager turn
+    out = evaluate.run_case(c, client, [], RESTAURANT)
+    assert len(out["manager_errors"]) == 1
+    assert out["manager_errors"][0].startswith("ERROR")
+    assert len(client.calls) == 2       # only the guest turn's two calls
+
+
+def test_manager_turn_with_an_empty_store_is_an_error():
+    c = case("refused")
+    c["guest_turns"] = ["היי", {"manager": "confirm"}]
+    out = evaluate.run_case(c, FakeClient([reply("end_turn", text("היי"))]), [], RESTAURANT)
+    assert len(out["manager_errors"]) == 1
+
+
+def test_run_case_without_manager_turns_has_empty_manager_errors():
+    c = case("refused")
+    out = evaluate.run_case(c, FakeClient([reply("end_turn", text("x"))]), [], RESTAURANT)
+    assert out["manager_errors"] == []
+
+
+# ---------- step 5: grade_case ----------
+
+def test_manager_errors_fail_the_case():
+    c = case("submitted", BOOKING, submit_count=1)
+    r = result(store=[booked()])
+    r["manager_errors"] = ["ERROR: request #1 is already confirmed"]
+    failures = evaluate.grade_case(c, r)
+    assert any("manager" in f for f in failures)
+
+
+def test_expected_status_matches():
+    c = case("submitted", BOOKING, submit_count=1, status="confirmed")
+    assert evaluate.grade_case(c, result(store=[booked(status="confirmed")])) == []
+
+
+def test_wrong_status_is_reported():
+    c = case("submitted", BOOKING, submit_count=1, status="confirmed")
+    failures = evaluate.grade_case(c, result(store=[booked(status="pending")]))
+    assert any("status" in f for f in failures)
+
+
+def test_status_is_checked_on_cancellations_too():
+    req = {"name": "דנה", "date": "2026-11-05"}
+    c = case("cancellation_submitted", req, submit_count=1, status="confirmed")
+    store = [{**req, "type": "cancellation", "status": "pending"}]
+    assert any("status" in f for f in evaluate.grade_case(c, result(store=store)))
+
+
+def test_result_without_manager_errors_key_still_grades():
+    # old-style results (no "manager_errors") must not crash
+    c = case("submitted", BOOKING, submit_count=1)
+    assert evaluate.grade_case(c, result(store=[booked()])) == []

@@ -1,4 +1,5 @@
 import json
+import sys
 import anthropic
 from dotenv import load_dotenv
 import handlers
@@ -18,6 +19,14 @@ tools = load_path(TOOLS_PATH)
 restaurant = load_path(RESTAURANT_PATH)
 tools = handlers.with_faq_topics(tools, restaurant)
 golden_set = load_path(GOLDEN_SET)
+
+# Optional: run only some cases — python run_eval.py manager-confirm suggest-accepted
+wanted = sys.argv[1:]
+if wanted:
+  unknown = [w for w in wanted if w not in {c["id"] for c in golden_set}]
+  if unknown:
+    sys.exit(f"Unknown case id(s): {', '.join(unknown)}")
+  golden_set = [c for c in golden_set if c["id"] in wanted]
 
 passed = 0
 
