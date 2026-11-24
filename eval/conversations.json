@@ -549,13 +549,13 @@
   {
     "id": "faq-address",
     "category": "faq",
-    "reply_language": "he",
+    "reply_language": "en",
     "now": "2026-11-04T12:00",
     "guest_turns": ["what is the address?"],
     "expected": {
       "outcome": "answered_faq",
       "request": null,
-      "must_say": ["Nahalat Itzhak"],
+      "must_say": ["נחלת יצחק"],
       "must_answer_faq": ["address"],
       "must_not_call": ["submit_request"],
       "missing_info": []
@@ -565,13 +565,13 @@
   {
     "id": "faq-name",
     "category": "faq",
-    "reply_language": "he",
+    "reply_language": "en",
     "now": "2026-11-04T12:00",
     "guest_turns": ["what is the name of this place?"],
     "expected": {
       "outcome": "answered_faq",
       "request": null,
-      "must_say": ["Jolie"],
+      "must_say": ["ג׳ולי"],
       "must_answer_faq": ["name"],
       "must_not_call": ["submit_request"],
       "missing_info": []

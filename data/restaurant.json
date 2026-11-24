@@ -1,36 +1,66 @@
-  {
-    "phone": "050-882-6723",
-    "hours": "Sun-Fri: 9:00 - 23:00, Sat - 11:00 - 23:00",
-    "no_booking_window": "Sun-Thu: no reservations after 10:30 and before 16:00. 10:30 and 16:00 themselves are allowed.",
-    "zones": ["inside", "no smoking", "smoking"],
-    "max_party_size": 16,
-    "facts": {
-      "name": "The restaurant is called Cafe Jolie (קפה ג׳ולי).",
-      "address": "We are located at Nahalat Itzhak 18, Tel Aviv.",
-      "parking": "There is a paid underground parking lot, and the surrounding neighborhood has street parking nearby.",
-      "food_options" : "We have vegan, vegetarian, and gluten-free options, including tofu dishes and gluten-free bread and meals.",
-      "reservations": "You can make a reservation by phone call or through our WhatsApp bot.",
-      "dogs": "We are dog-friendly — dogs are welcome both inside and outside.",
-      "wifi": "We have free WiFi available.",
-      "outdoor": "There is outdoor seating with both a smoking area and a non-smoking area.",
-      "kosher": "We are not Kosher",
-      "seating_time": "Reservation are up to 2 hours of seating",
-      "high_chairs": "We have high chairs for children",
-      "heating": "There are heaters (heating) in the outdoor smoking and no-smoking areas"
+{
+  "phone": "050-882-6723",
+  "hours": "Sun-Fri: 9:00 - 23:00, Sat - 11:00 - 23:00",
+  "no_booking_window": "Sun-Thu: no reservations after 10:30 and before 16:00. 10:30 and 16:00 themselves are allowed.",
+  "zones": [
+    "inside",
+    "no smoking",
+    "smoking"
+  ],
+  "max_party_size": 16,
+  "facts": {
+    "name": "שם המסעדה: קפה ג׳ולי (Cafe Jolie).",
+    "address": "הכתובת: נחלת יצחק 18, תל אביב (Nahalat Itzhak 18, Tel Aviv).",
+    "parking": "יש חניון תת-קרקעי בתשלום, ויש חניה ברחובות הסמוכים.",
+    "food_options": "יש מנות טבעוניות, צמחוניות וללא גלוטן, כולל מנות טופו, לחם ללא גלוטן ומנות ללא גלוטן.",
+    "reservations": "אפשר להזמין שולחן בטלפון או דרך בוט הוואטסאפ שלנו.",
+    "dogs": "כלבים מוזמנים, גם בפנים וגם בחוץ.",
+    "wifi": "יש WiFi חינמי.",
+    "outdoor": "יש ישיבה בחוץ, עם אזור עישון ואזור ללא עישון.",
+    "kosher": "המסעדה לא כשרה.",
+    "seating_time": "הזמנה היא לישיבה של עד שעתיים.",
+    "high_chairs": "יש כיסאות תינוק לילדים.",
+    "heating": "יש תנורי חימום באזורי הישיבה בחוץ, גם באזור העישון וגם באזור ללא עישון."
+  },
+  "opening_hours": {
+    "sunday": {
+      "open": "09:00",
+      "close": "23:00"
     },
-    "opening_hours": {
-      "sunday": {"open": "09:00", "close": "23:00"},
-      "monday": {"open": "09:00", "close": "23:00"},
-      "tuesday": {"open": "09:00", "close": "23:00"},
-      "wednesday": {"open": "09:00", "close": "23:00"},
-      "thursday": {"open": "09:00", "close": "23:00"},
-      "friday": {"open": "09:00", "close": "23:00"},
-      "saturday": {"open": "11:00", "close": "23:00"}
+    "monday": {
+      "open": "09:00",
+      "close": "23:00"
     },
-
-    "booking_blackout": {
-      "days": ["sunday", "monday", "tuesday", "wednesday", "thursday"],
-      "after": "10:30",
-      "before": "16:00"
+    "tuesday": {
+      "open": "09:00",
+      "close": "23:00"
+    },
+    "wednesday": {
+      "open": "09:00",
+      "close": "23:00"
+    },
+    "thursday": {
+      "open": "09:00",
+      "close": "23:00"
+    },
+    "friday": {
+      "open": "09:00",
+      "close": "23:00"
+    },
+    "saturday": {
+      "open": "11:00",
+      "close": "23:00"
     }
+  },
+  "booking_blackout": {
+    "days": [
+      "sunday",
+      "monday",
+      "tuesday",
+      "wednesday",
+      "thursday"
+    ],
+    "after": "10:30",
+    "before": "16:00"
   }
+}

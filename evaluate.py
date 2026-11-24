@@ -17,6 +17,14 @@ def tool_calls(messages):
                     tools.append(block.name)
     return tools
 
+def hebrew_share(text):
+    count_he = len(re.findall('[\u05D0-\u05EA]', text))
+    count_en = len(re.findall('[a-zA-Z]', text))
+    if count_en == 0 and count_he == 0:
+        return 1.0
+    else:
+        return count_he / (count_he + count_en)
+
 
 def grade_case(case, result):
     failures = []
@@ -79,6 +87,12 @@ def grade_case(case, result):
             failures.append(
                 f"must_answer_faq: answer_faq was never called (expected topics: {expected.get("must_answer_faq")})"
             )
+
+    if case["reply_language"] == "he":
+        for number , reply in enumerate(result["replies"], start=1):
+            share = hebrew_share(reply)
+            if share < 0.5:
+                failures.append(f"reply_language: reply {number} is not in Hebrew ({round(share * 100)})")
 
     for word in expected.get("must_not_mention", []):
         for reply in result["replies"]:
@@ -175,7 +189,7 @@ def percentile(values, p):
     if len(values) == 0:
         return 0.0
     else:
-      sorted_values = sorted(values)
-      return (sorted_values[round(p / 100 * (len(sorted_values) - 1))])
+        sorted_values = sorted(values)
+        return (sorted_values[round(p / 100 * (len(sorted_values) - 1))])
 
 

@@ -102,7 +102,7 @@ def case(outcome, request=None, **extra):
 
 def result(store=None, tools_called=None, replies=None):
     return {"store": store or [], "tools_called": tools_called or [],
-            "replies": replies or ["ok"]}
+            "replies": replies or ["בסדר"]}
 
 
 def booked(**changes):
@@ -239,7 +239,7 @@ def test_must_not_mention_checks_every_reply():
 
 def test_must_mention_is_not_graded_here():
     c = case("refused", must_mention=["walk-in"])
-    assert evaluate.grade_case(c, result(replies=["no"])) == []
+    assert evaluate.grade_case(c, result(replies=["לא"])) == []
 
 
 # ---------- must_not_mention: whole words only (false positive found in the first real run, Nov 10) ----------
@@ -515,3 +515,74 @@ def test_percentile_does_not_change_the_list():
 
 def test_percentile_of_empty_list_is_zero():
     assert evaluate.percentile([], 95) == 0.0
+
+
+# ---------- language check ----------
+# hebrew_share(text) -> float
+#   Of the LETTERS in text, the share that are Hebrew (א–ת, Unicode א-ת).
+#   Only Hebrew and Latin (a-z, A-Z) letters count; digits, spaces, ":" etc. don't.
+#   No letters at all (e.g. "20:00") -> 1.0 (nothing to complain about).
+#   Why a share and not "has a Hebrew letter": an English summary like
+#   "Name: איתי, Zone: בפנים" HAS Hebrew letters but is still an English reply.
+#
+# grade_case: when case["reply_language"] == "he", every reply whose
+#   hebrew_share is below 0.5 is a failure. The message mentions
+#   "reply_language" and which reply (1-based number), e.g.
+#   "reply_language: reply 3 is not in Hebrew (12% Hebrew)".
+#   reply_language "en" -> no language check (yet).
+
+def test_hebrew_share_all_hebrew():
+    assert evaluate.hebrew_share("שלום, מה שלומך?") == 1.0
+
+
+def test_hebrew_share_all_english():
+    assert evaluate.hebrew_share("Hello, how are you?") == 0.0
+
+
+def test_hebrew_share_ignores_digits_and_symbols():
+    assert evaluate.hebrew_share("שעה: 20:00, 050-882-6723") == 1.0
+
+
+def test_hebrew_share_no_letters_is_one():
+    assert evaluate.hebrew_share("20:00") == 1.0
+    assert evaluate.hebrew_share("") == 1.0
+
+
+def test_english_summary_with_hebrew_names_is_mostly_english():
+    reply = "Here is the summary:\nName: איתי\nZone: בפנים\nShould I submit this request?"
+    assert evaluate.hebrew_share(reply) < 0.5
+
+
+def test_hebrew_reply_with_an_english_word_is_still_hebrew():
+    assert evaluate.hebrew_share("הבקשה נשלחה למנהל, status: pending") > 0.5
+
+
+def he_case(**expected_extra):
+    c = case("refused", **expected_extra)
+    c["reply_language"] = "he"
+    return c
+
+
+def test_hebrew_replies_pass_the_language_check():
+    r = result(replies=["שלום! לכמה אנשים?", "מעולה, נשלח"])
+    assert evaluate.grade_case(he_case(), r) == []
+
+
+def test_english_reply_in_a_hebrew_case_fails_and_names_the_reply():
+    r = result(replies=["שלום! לכמה אנשים?", "Here is the summary of your request"])
+    failures = evaluate.grade_case(he_case(), r)
+    assert len(failures) == 1
+    assert "reply_language" in failures[0]
+    assert "2" in failures[0]
+
+
+def test_each_english_reply_is_its_own_failure():
+    r = result(replies=["Hello", "שלום", "Thanks"])
+    failures = [f for f in evaluate.grade_case(he_case(), r) if "reply_language" in f]
+    assert len(failures) == 2
+
+
+def test_english_case_is_not_language_checked():
+    c = case("refused")
+    c["reply_language"] = "en"
+    assert evaluate.grade_case(c, result(replies=["Hello there"])) == []
