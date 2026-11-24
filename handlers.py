@@ -5,11 +5,20 @@ import copy
 
 DATE_PATTERN = r"^\d{4}-\d{2}-\d{2}$"
 TIME_PATTERN = r"^\d{2}:\d{2}$"
+DAY_TRANSLATIOS = {"sunday": "ראשון", "monday": "שני", "tuesday": "שלישי", "wednesday": "רביעי", "thursday": "חמישי", "friday": "שישי", "saturday": "שבת"}
+
+def hours_sentence(opening_hours):
+    result = []
+    for day in ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']:
+        result.append(f"{DAY_TRANSLATIOS[day]} {opening_hours[day]["open"]} - {opening_hours[day]["close"]}")
+    return "שעות פתיחה: " + ", ".join(result) + "."
 
 
 def load_restaurant(path):
     with open(path, "r", encoding="utf-8") as f:
-        return json.load(f)
+        restaurant = json.load(f)
+    restaurant["facts"]["hours"] = hours_sentence(restaurant["opening_hours"])
+    return restaurant
 
 
 def answer_faq(args, restaurant):

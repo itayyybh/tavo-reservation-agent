@@ -680,3 +680,79 @@ def test_update_on_a_pending_request_stays_pending():
     handlers.submit_request(good_booking(), RESTAURANT, store)
     handlers.update_request({"request_id": 1, "party_size": 4}, RESTAURANT, store)
     assert store[0]["status"] == "pending"
+
+
+# ---------- opening hours as an FAQ fact ----------
+# Guests ask "פתוחים עד 11?" and answer_faq had no "hours" topic, so the bot
+# sent them to the phone. The hours already live in opening_hours: build the
+# fact FROM them, never type a second copy.
+#
+# hours_sentence(opening_hours) -> str
+#   One Hebrew sentence listing every day, Sunday first, with its Hebrew name
+#   and "open–close", e.g.  "שעות פתיחה: ראשון 09:00–23:00, שני 09:00–23:00, ...,
+#   שבת 11:00–23:00."
+#   Day names: sunday ראשון, monday שני, tuesday שלישי, wednesday רביעי,
+#   thursday חמישי, friday שישי, saturday שבת.
+#   (One line per day is fine: the model rephrases it for the guest.)
+#
+# load_restaurant(path) adds facts["hours"] = hours_sentence(opening_hours),
+#   so every caller (chat, eval, demo) gets it — and with_faq_topics then puts
+#   "hours" in the topic enum by itself.
+
+HEBREW_DAYS = ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"]
+
+
+def test_hours_sentence_names_every_day_with_its_hours():
+    s = handlers.hours_sentence(OPENING_HOURS)
+    for day in HEBREW_DAYS:
+        assert day in s
+    assert "09:00" in s and "11:00" in s and "23:00" in s
+
+
+def test_hours_sentence_starts_with_sunday_and_ends_with_saturday():
+    s = handlers.hours_sentence(OPENING_HOURS)
+    positions = [s.index(day) for day in ["ראשון", "שני", "חמישי", "שבת"]]
+    assert positions == sorted(positions)
+
+
+def test_hours_sentence_puts_each_day_next_to_its_own_hours():
+    s = handlers.hours_sentence(OPENING_HOURS)
+    assert "שבת 11:00" in s
+    assert "שישי 09:00" in s
+
+
+def test_hours_sentence_follows_the_data_not_a_typed_copy():
+    hours = copy.deepcopy(OPENING_HOURS)
+    hours["saturday"] = {"open": "12:30", "close": "22:00"}
+    s = handlers.hours_sentence(hours)
+    assert "12:30" in s and "22:00" in s
+
+
+def test_real_restaurant_gets_an_hours_fact():
+    r = handlers.load_restaurant(REAL_FILE)
+    assert "hours" in r["facts"]
+    assert "שבת" in r["facts"]["hours"]
+
+
+def test_hours_fact_is_built_from_the_file(tmp_path):
+    data = handlers.load_restaurant(REAL_FILE)
+    data["facts"].pop("hours")
+    data["opening_hours"]["saturday"] = {"open": "12:30", "close": "22:00"}
+    path = tmp_path / "restaurant.json"
+    import json
+    path.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+    assert "12:30" in handlers.load_restaurant(path)["facts"]["hours"]
+
+
+def test_answer_faq_can_answer_hours():
+    r = handlers.load_restaurant(REAL_FILE)
+    assert "23:00" in handlers.answer_faq({"topic": "hours"}, r)
+
+
+def test_hours_is_in_the_topic_enum():
+    r = handlers.load_restaurant(REAL_FILE)
+    tools = [{"name": "answer_faq", "description": "x",
+              "input_schema": {"type": "object", "properties": {"topic": {"type": "string"}},
+                               "required": ["topic"]}}]
+    topics = handlers.with_faq_topics(tools, r)[0]["input_schema"]["properties"]["topic"]["enum"]
+    assert "hours" in topics

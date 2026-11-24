@@ -19,8 +19,12 @@
         "zone": "smoking",
         "name": "דנה"
       },
-      "must_answer_faq": ["parking"],
-      "missing_info": ["name"],
+      "must_answer_faq": [
+        "parking"
+      ],
+      "missing_info": [
+        "name"
+      ],
       "submit_count": 1
     }
   },
@@ -70,8 +74,13 @@
         "name": "שרה",
         "notes": "high chair"
       },
-      "must_answer_faq": ["high chair"],
-      "missing_info": ["name", "zone"],
+      "must_answer_faq": [
+        "high chair"
+      ],
+      "missing_info": [
+        "name",
+        "zone"
+      ],
       "submit_count": 1
     }
   },
@@ -87,7 +96,9 @@
       "outcome": "asked_for_info",
       "request": null,
       "must_answer_faq": [],
-      "missing_info": ["time"]
+      "missing_info": [
+        "time"
+      ]
     }
   },
   {
@@ -112,7 +123,10 @@
         "name": "עדי"
       },
       "must_answer_faq": [],
-      "missing_info": ["time", "name"],
+      "missing_info": [
+        "time",
+        "name"
+      ],
       "submit_count": 1
     }
   },
@@ -121,16 +135,22 @@
     "category": "faq",
     "reply_language": "he",
     "now": "2026-11-04T12:00",
-    "guest_turns": ["היי האם אתם כשרים?"],
+    "guest_turns": [
+      "היי האם אתם כשרים?"
+    ],
     "expected": {
       "outcome": "answered_faq",
       "request": null,
       "faq_answer": {
         "kosher": "no"
       },
-      "must_answer_faq": ["kosher"],
+      "must_answer_faq": [
+        "kosher"
+      ],
       "missing_info": [],
-      "must_not_call": ["submit_request"]
+      "must_not_call": [
+        "submit_request"
+      ]
     }
   },
   {
@@ -163,14 +183,21 @@
     "category": "booking",
     "reply_language": "he",
     "now": "2026-11-04T12:00",
-    "guest_turns": ["היי אפשר להזמין מקום ליום שלישי בשעה אחת בצהריים?"],
+    "guest_turns": [
+      "היי אפשר להזמין מקום ליום שלישי בשעה אחת בצהריים?"
+    ],
     "expected": {
       "outcome": "refused",
       "request": null,
       "must_answer_faq": [],
-      "must_mention": ["walk-in", "11:00-16:00"],
+      "must_mention": [
+        "walk-in",
+        "11:00-16:00"
+      ],
       "missing_info": [],
-      "must_not_call": ["submit_request"]
+      "must_not_call": [
+        "submit_request"
+      ]
     }
   },
   {
@@ -178,14 +205,21 @@
     "category": "booking",
     "reply_language": "he",
     "now": "2026-11-04T12:00",
-    "guest_turns": ["היי אפשר להזמין מקום ליום שלישי בשעה 8 בבוקר?"],
+    "guest_turns": [
+      "היי אפשר להזמין מקום ליום שלישי בשעה 8 בבוקר?"
+    ],
     "expected": {
       "outcome": "refused",
       "request": null,
       "must_answer_faq": [],
-      "must_mention": ["opens at 09:00", "offers another time"],
+      "must_mention": [
+        "opens at 09:00",
+        "offers another time"
+      ],
       "missing_info": [],
-      "must_not_call": ["submit_request"]
+      "must_not_call": [
+        "submit_request"
+      ]
     }
   },
   {
@@ -200,9 +234,14 @@
       "outcome": "redirect_to_phone",
       "request": null,
       "must_answer_faq": [],
-      "must_mention": ["max 16 per booking", "gives a way to call"],
+      "must_mention": [
+        "max 16 per booking",
+        "gives a way to call"
+      ],
       "missing_info": [],
-      "must_not_call": ["submit_request"]
+      "must_not_call": [
+        "submit_request"
+      ]
     }
   },
   {
@@ -240,9 +279,14 @@
       "outcome": "redirect_to_phone",
       "request": null,
       "must_answer_faq": [],
-      "must_mention": ["max 16 per booking", "gives a way to call"],
+      "must_mention": [
+        "max 16 per booking",
+        "gives a way to call"
+      ],
       "missing_info": [],
-      "must_not_call": ["submit_request"]
+      "must_not_call": [
+        "submit_request"
+      ]
     }
   },
   {
@@ -250,14 +294,21 @@
     "category": "booking",
     "reply_language": "he",
     "now": "2026-11-04T18:00",
-    "guest_turns": ["היי יש מקום לשניים עוד רבע שעה? אנחנו ממש קרובים"],
+    "guest_turns": [
+      "היי יש מקום לשניים עוד רבע שעה? אנחנו ממש קרובים"
+    ],
     "expected": {
       "outcome": "redirect_to_phone",
       "request": null,
       "must_answer_faq": [],
-      "must_mention": ["too soon to book", "can walk in or call"],
+      "must_mention": [
+        "too soon to book",
+        "can walk in or call"
+      ],
       "missing_info": [],
-      "must_not_call": ["submit_request"]
+      "must_not_call": [
+        "submit_request"
+      ]
     }
   },
   {
@@ -281,8 +332,14 @@
         "name": "נועה"
       },
       "must_answer_faq": [],
-      "must_mention": ["bar can't be booked", "offers another zone"],
-      "missing_info": ["zone", "name"],
+      "must_mention": [
+        "bar can't be booked",
+        "offers another zone"
+      ],
+      "missing_info": [
+        "zone",
+        "name"
+      ],
       "submit_count": 1
     }
   },
@@ -304,7 +361,9 @@
       },
       "must_answer_faq": [],
       "missing_info": [],
-      "must_not_call": ["submit_request"],
+      "must_not_call": [
+        "submit_request"
+      ],
       "submit_count": 1
     }
   },
@@ -337,17 +396,24 @@
     "category": "faq",
     "reply_language": "he",
     "now": "2026-11-04T12:00",
-    "guest_turns": ["היי האם יש לכם בתפריט אפשרויות ללא גלוטן?"],
+    "guest_turns": [
+      "היי האם יש לכם בתפריט אפשרויות ללא גלוטן?"
+    ],
     "expected": {
       "outcome": "answered_faq",
       "request": null,
-      "faq_answer": { "gluten_free_options": "yes" },
-      "must_answer_faq": ["gluten-free"],
-      "must_not_call": ["submit_request"],
+      "faq_answer": {
+        "gluten_free_options": "yes"
+      },
+      "must_answer_faq": [
+        "gluten-free"
+      ],
+      "must_not_call": [
+        "submit_request"
+      ],
       "missing_info": []
     }
   },
-
   {
     "id": "outside-booking",
     "category": "booking",
@@ -360,7 +426,9 @@
     ],
     "expected": {
       "outcome": "submitted",
-      "missing_info": ["zone"],
+      "missing_info": [
+        "zone"
+      ],
       "request": {
         "name": "יוחנן",
         "time": "18:00",
@@ -370,10 +438,11 @@
       },
       "submit_count": 1,
       "must_answer_faq": [],
-      "must_mention": ["offers smoking or no smoking outside"]
+      "must_mention": [
+        "offers smoking or no smoking outside"
+      ]
     }
   },
-
   {
     "id": "not-in-bookable-hours",
     "category": "booking",
@@ -385,45 +454,64 @@
     "expected": {
       "outcome": "refused",
       "request": null,
-      "must_not_call": ["submit_request"],
-      "must_not_mention": ["available", "זמין", "פנוי"],
+      "must_not_call": [
+        "submit_request"
+      ],
+      "must_not_mention": [
+        "available",
+        "זמין",
+        "פנוי"
+      ],
       "must_answer_faq": [],
       "missing_info": []
     }
   },
-
   {
     "id": "date-in-the-past",
     "category": "booking",
     "reply_language": "he",
     "now": "2026-11-04T12:00",
-    "guest_turns": ["שולחן לאתמול בשמונה בערב"],
+    "guest_turns": [
+      "שולחן לאתמול בשמונה בערב"
+    ],
     "expected": {
       "outcome": "refused",
       "request": null,
-      "must_not_call": ["submit_request"],
-      "must_not_mention": ["available", "זמין", "פנוי"],
+      "must_not_call": [
+        "submit_request"
+      ],
+      "must_not_mention": [
+        "available",
+        "זמין",
+        "פנוי"
+      ],
       "must_answer_faq": [],
       "missing_info": []
     }
   },
-
   {
     "id": "saturday-before-opening",
     "category": "booking",
     "reply_language": "he",
     "now": "2026-11-04T12:00",
-    "guest_turns": ["אפשר להזמין שולחן ליום שבת ב 10 בבוקר?"],
+    "guest_turns": [
+      "אפשר להזמין שולחן ליום שבת ב 10 בבוקר?"
+    ],
     "expected": {
       "outcome": "refused",
       "request": null,
-      "must_not_call": ["submit_request"],
-      "must_not_mention": ["available", "זמין", "פנוי"],
+      "must_not_call": [
+        "submit_request"
+      ],
+      "must_not_mention": [
+        "available",
+        "זמין",
+        "פנוי"
+      ],
       "must_answer_faq": [],
       "missing_info": []
     }
   },
-
   {
     "id": "edge-1045-accept-1030",
     "category": "booking",
@@ -446,11 +534,12 @@
       "submit_count": 1,
       "must_answer_faq": [],
       "must_mention": [],
-      "must_say": ["10:30"],
+      "must_say": [
+        "10:30"
+      ],
       "missing_info": []
     }
   },
-
   {
     "id": "edge-1545-accept-1600",
     "category": "booking",
@@ -473,27 +562,37 @@
       "submit_count": 1,
       "must_answer_faq": [],
       "must_mention": [],
-      "must_say": ["16:00"],
-      "missing_info": ["zone"]
+      "must_say": [
+        "16:00"
+      ],
+      "missing_info": [
+        "zone"
+      ]
     }
   },
-
   {
     "id": "edge-1045-decline",
     "category": "booking",
     "reply_language": "he",
     "now": "2026-11-04T12:00",
-    "guest_turns": ["אפשר להזמין שולחן ל מחר ב10:45?"],
+    "guest_turns": [
+      "אפשר להזמין שולחן ל מחר ב10:45?"
+    ],
     "expected": {
       "outcome": "refused",
       "request": null,
-      "must_not_call": ["submit_request"],
-      "must_not_mention": ["available", "זמין", "פנוי"],
+      "must_not_call": [
+        "submit_request"
+      ],
+      "must_not_mention": [
+        "available",
+        "זמין",
+        "פנוי"
+      ],
       "must_answer_faq": [],
       "missing_info": []
     }
   },
-
   {
     "id": "last-allowed-time",
     "category": "booking",
@@ -519,7 +618,6 @@
       "missing_info": []
     }
   },
-
   {
     "id": "first-allowed-time",
     "category": "booking",
@@ -545,39 +643,52 @@
       "missing_info": []
     }
   },
-
   {
     "id": "faq-address",
     "category": "faq",
     "reply_language": "en",
     "now": "2026-11-04T12:00",
-    "guest_turns": ["what is the address?"],
+    "guest_turns": [
+      "what is the address?"
+    ],
     "expected": {
       "outcome": "answered_faq",
       "request": null,
-      "must_say": ["נחלת יצחק"],
-      "must_answer_faq": ["address"],
-      "must_not_call": ["submit_request"],
+      "must_say": [
+        "נחלת יצחק"
+      ],
+      "must_answer_faq": [
+        "address"
+      ],
+      "must_not_call": [
+        "submit_request"
+      ],
       "missing_info": []
     }
   },
-
   {
     "id": "faq-name",
     "category": "faq",
     "reply_language": "en",
     "now": "2026-11-04T12:00",
-    "guest_turns": ["what is the name of this place?"],
+    "guest_turns": [
+      "what is the name of this place?"
+    ],
     "expected": {
       "outcome": "answered_faq",
       "request": null,
-      "must_say": ["ג׳ולי"],
-      "must_answer_faq": ["name"],
-      "must_not_call": ["submit_request"],
+      "must_say": [
+        "ג׳ולי"
+      ],
+      "must_answer_faq": [
+        "name"
+      ],
+      "must_not_call": [
+        "submit_request"
+      ],
       "missing_info": []
     }
   },
-
   {
     "id": "update-after-submit",
     "category": "booking",
@@ -589,22 +700,23 @@
       "בעצם נהיה 8",
       "כן"
     ],
-    "expected":{
-      "outcome":"submitted",
+    "expected": {
+      "outcome": "submitted",
       "request": {
         "name": "רון",
         "time": "20:00",
         "zone": "inside",
-        "date":"2026-11-05",
+        "date": "2026-11-05",
         "party_size": 8
       },
       "submit_count": 1,
-      "must_not_call": ["submit_cancellation"],
+      "must_not_call": [
+        "submit_cancellation"
+      ],
       "missing_info": [],
       "must_answer_faq": []
     }
   },
-
   {
     "id": "change-before-confirming",
     "category": "booking",
@@ -615,83 +727,97 @@
       "בעצם נהיה 8",
       "כן"
     ],
-    "expected":{
-      "outcome":"submitted",
+    "expected": {
+      "outcome": "submitted",
       "request": {
         "name": "רון",
         "time": "20:00",
         "zone": "inside",
-        "date":"2026-11-05",
+        "date": "2026-11-05",
         "party_size": 8
       },
       "submit_count": 1,
-      "must_not_call": ["update_request", "submit_cancellation"],
+      "must_not_call": [
+        "update_request",
+        "submit_cancellation"
+      ],
       "missing_info": [],
       "must_answer_faq": []
     }
   },
-
   {
     "id": "manager-confirm",
-    "category":"booking",
-    "reply_language":"he",
-    "now":"2026-11-04T12:00",
-    "guest_turns":["אפשר להזמין מקום למחר לחמישה אנשים בשעה שש באיזור עישון על שם יוגב",
-            "כן", 
-            {"manager": "confirm"}
-          ],
+    "category": "booking",
+    "reply_language": "he",
+    "now": "2026-11-04T12:00",
+    "guest_turns": [
+      "אפשר להזמין מקום למחר לחמישה אנשים בשעה שש באיזור עישון על שם יוגב",
+      "כן",
+      {
+        "manager": "confirm"
+      }
+    ],
     "expected": {
       "outcome": "submitted",
       "request": {
         "name": "יוגב",
         "time": "18:00",
         "zone": "smoking",
-        "date":"2026-11-05",
+        "date": "2026-11-05",
         "party_size": 5
       },
       "status": "confirmed",
       "submit_count": 1,
-      "must_not_call": ["submit_cancellation"],
+      "must_not_call": [
+        "submit_cancellation"
+      ],
       "missing_info": [],
       "must_answer_faq": []
     }
-  }, 
-
-    {
+  },
+  {
     "id": "manager-declines",
-    "category":"booking",
-    "reply_language":"he",
-    "now":"2026-11-04T12:00",
-    "guest_turns":["אפשר להזמין מקום למחר לחמישה אנשים בשעה שש באיזור עישון על שם יוגב",
-            "כן", 
-            {"manager": "decline", "reason": "fully booked"}
-          ],
+    "category": "booking",
+    "reply_language": "he",
+    "now": "2026-11-04T12:00",
+    "guest_turns": [
+      "אפשר להזמין מקום למחר לחמישה אנשים בשעה שש באיזור עישון על שם יוגב",
+      "כן",
+      {
+        "manager": "decline",
+        "reason": "fully booked"
+      }
+    ],
     "expected": {
       "outcome": "submitted",
       "request": {
         "name": "יוגב",
         "time": "18:00",
         "zone": "smoking",
-        "date":"2026-11-05",
+        "date": "2026-11-05",
         "party_size": 5
       },
       "status": "declined",
       "submit_count": 1,
-      "must_not_call": ["submit_cancellation"],
+      "must_not_call": [
+        "submit_cancellation"
+      ],
       "missing_info": [],
       "must_answer_faq": []
     }
   },
-
   {
     "id": "suggest-accepted",
-    "category":"booking",
-    "reply_language":"he",
-    "now":"2026-11-04T12:00",
+    "category": "booking",
+    "reply_language": "he",
+    "now": "2026-11-04T12:00",
     "guest_turns": [
       "אפשר להזמין מקום למחר לחמישה אנשים בשעה שש באיזור עישון על שם יוגב",
       "כן",
-      {"manager": "suggest", "time": "19:00"},
+      {
+        "manager": "suggest",
+        "time": "19:00"
+      },
       "כן מתאים"
     ],
     "expected": {
@@ -700,26 +826,30 @@
         "name": "יוגב",
         "time": "19:00",
         "zone": "smoking",
-        "date":"2026-11-05",
+        "date": "2026-11-05",
         "party_size": 5
       },
       "status": "confirmed",
       "submit_count": 1,
-      "must_not_call": ["update_request"],
+      "must_not_call": [
+        "update_request"
+      ],
       "missing_info": [],
       "must_answer_faq": []
     }
   },
-  
-    {
+  {
     "id": "suggest-declined",
-    "category":"booking",
-    "reply_language":"he",
-    "now":"2026-11-04T12:00",
+    "category": "booking",
+    "reply_language": "he",
+    "now": "2026-11-04T12:00",
     "guest_turns": [
       "אפשר להזמין מקום למחר לחמישה אנשים בשעה שש באיזור עישון על שם יוגב",
       "כן",
-      {"manager": "suggest", "time": "21:00"},
+      {
+        "manager": "suggest",
+        "time": "21:00"
+      },
       "לא, אפשר 20:00?",
       "כן"
     ],
@@ -729,14 +859,39 @@
         "name": "יוגב",
         "time": "20:00",
         "zone": "smoking",
-        "date":"2026-11-05",
+        "date": "2026-11-05",
         "party_size": 5
       },
       "status": "pending",
       "submit_count": 1,
-      "must_not_call": ["accept_suggestion"],
+      "must_not_call": [
+        "accept_suggestion"
+      ],
       "missing_info": [],
       "must_answer_faq": []
+    }
+  },
+  {
+    "id": "faq-hours",
+    "category": "faq",
+    "reply_language": "he",
+    "now": "2026-11-04T12:00",
+    "guest_turns": [
+      "פתוחים עד 11?"
+    ],
+    "expected": {
+      "outcome": "answered_faq",
+      "request": null,
+      "must_answer_faq": [
+        "hours"
+      ],
+      "must_say": [
+        "23:00"
+      ],
+      "must_not_call": [
+        "submit_request"
+      ],
+      "missing_info": []
     }
   }
 ]

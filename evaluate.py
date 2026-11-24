@@ -92,7 +92,7 @@ def grade_case(case, result):
         for number , reply in enumerate(result["replies"], start=1):
             share = hebrew_share(reply)
             if share < 0.5:
-                failures.append(f"reply_language: reply {number} is not in Hebrew ({round(share * 100)})")
+                failures.append(f"reply_language: reply {number} is not in Hebrew ({round(share * 100)}%)")
 
     for word in expected.get("must_not_mention", []):
         for reply in result["replies"]:
