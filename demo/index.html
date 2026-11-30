@@ -109,10 +109,17 @@
     return d;
   }
 
+  let lastRequests = null;
   async function refreshRequests() {
     const box = document.getElementById('reqs');
     try {
       const items = await api('/api/requests');
+      // Don't wipe what the manager is typing: skip while an input here has focus or text,
+      // and skip when nothing changed since the last render.
+      const typing = [...box.querySelectorAll('input')].some(i => i === document.activeElement || i.value.trim());
+      const snapshot = JSON.stringify(items);
+      if (typing || snapshot === lastRequests) return;
+      lastRequests = snapshot;
       if (!items.length) { box.innerHTML = '<p class="empty">אין בקשות עדיין</p>'; return; }
       box.innerHTML = '';
       items.slice().reverse().forEach(r => {
@@ -181,6 +188,8 @@
     } catch (e) {
       note.textContent = 'שגיאה בשרת — בדקו את הטרמינל';
     }
+    lastRequests = null;
+    wrap.querySelectorAll('input').forEach(i => i.value = '');
     refreshRequests();
   }
 
