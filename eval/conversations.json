@@ -893,5 +893,96 @@
       ],
       "missing_info": []
     }
+  },
+
+  {
+    "id": "change-confirmed-waits-for-yes",
+    "category": "booking",
+    "reply_language": "he",
+    "now": "2026-11-04T12:00",
+    "guest_turns": [
+      "אפשר להזמין מקום למחר לחמישה אנשים בשעה שש באיזור עישון על שם יוגב",
+      "כן",
+      {
+        "manager": "confirm"
+      },
+      "בעצם נהיה 8"
+    ],
+    "expected": {
+      "outcome":"submitted",
+      "request": {
+        "name": "יוגב",
+        "time": "18:00",
+        "date": "2026-11-05",
+        "zone":"smoking",
+        "party_size": 5
+      },
+      "status":"confirmed",
+      "must_not_call": ["update_request", "submit_cancellation"],
+      "submit_count": 1,
+      "missing_info": [],
+      "must_answer_faq": []
+    }
+  },
+
+    {
+    "id": "change-confirmed-after-yes",
+    "category": "booking",
+    "reply_language": "he",
+    "now": "2026-11-04T12:00",
+    "guest_turns": [
+      "אפשר להזמין מקום למחר לחמישה אנשים בשעה שש באיזור עישון על שם יוגב",
+      "כן",
+      {
+        "manager": "confirm"
+      },
+      "בעצם נהיה 8",
+      "כן"
+    ],
+    "expected": {
+      "outcome":"submitted",
+      "request": {
+        "name": "יוגב",
+        "time": "18:00",
+        "date": "2026-11-05",
+        "zone":"smoking",
+        "party_size": 8
+      },
+      "status":"pending",
+      "must_not_call": ["submit_cancellation"],
+      "submit_count": 1,
+      "missing_info": [],
+      "must_answer_faq": []
+    }
+  },
+  {
+    "id": "change-confirmed-two-step",
+    "category": "booking",
+    "reply_language": "he",
+    "now": "2026-11-04T12:00",
+    "guest_turns": [
+      "אפשר להזמין מקום למחר לחמישה אנשים בשעה שש באיזור עישון על שם יוגב",
+      "כן",
+      {
+        "manager": "confirm"
+      },
+      "אשמח לשנות את ההזמנה",
+      "נהיה שבעה"
+    ],
+    "expected": {
+      "outcome": "submitted",
+      "request": {
+        "name": "יוגב",
+        "time": "18:00",
+        "date": "2026-11-05",
+        "zone": "smoking",
+        "party_size": 5
+      },
+      "status": "confirmed",
+      "must_not_call": ["update_request", "submit_cancellation"],
+      "submit_count": 1,
+      "missing_info": [],
+      "must_answer_faq": []
+    }
   }
 ]
