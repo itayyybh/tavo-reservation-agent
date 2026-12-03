@@ -63,6 +63,7 @@
         <input id="t" dir="auto" autocomplete="off" placeholder="כתבו הודעה…" aria-label="Message">
         <button id="send" type="submit">שליחה</button>
         <button id="reset" type="button" class="secondary">שיחה חדשה</button>
+        <button id="trace" type="button" class="secondary">הורדת לוג</button>
       </form>
     </div>
   </div>
@@ -212,6 +213,19 @@
     send.disabled = false;
     input.focus();
     refreshRequests();
+  });
+
+  // Downloads this conversation's trace (every tool call + result) as a .jsonl file.
+  document.getElementById('trace').addEventListener('click', async () => {
+    try {
+      const records = await api('/api/trace/' + encodeURIComponent(sessionId));
+      const text = records.map(r => JSON.stringify(r)).join('\n') + '\n';
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([text], {type: 'application/x-ndjson'}));
+      a.download = 'trace-' + sessionId.slice(0, 8) + '.jsonl';
+      a.click();
+      URL.revokeObjectURL(a.href);
+    } catch (e) { bubble('לא ניתן להוריד לוג (' + e.message + ')', 'bot error'); }
   });
 
   document.getElementById('reset').addEventListener('click', async () => {

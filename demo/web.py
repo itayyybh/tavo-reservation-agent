@@ -22,10 +22,14 @@ Run from the project root (with .venv active):
 Then open http://127.0.0.1:8000  (with DEMO_CODE set in .env, enter that code)
 
 Hosting: start command  uvicorn demo.web:app --host 0.0.0.0 --port $PORT
-env vars: ANTHROPIC_API_KEY, DEMO_CODE (optional: DAILY_TURN_LIMIT)
+env vars: ANTHROPIC_API_KEY, DEMO_CODE (optional: DAILY_TURN_LIMIT, TRACE_DIR)
+
+Tracing: each bot turn is appended to traces/<conversation_id>.jsonl (see write_trace).
+The 'הורדת לוג' button downloads the current conversation's trace.
 """
 import json
 import os
+import re
 import secrets
 from datetime import date
 from datetime import datetime
@@ -60,6 +64,14 @@ DAILY_TURN_LIMIT = int(os.environ.get("DAILY_TURN_LIMIT", "300"))
 MAX_TURNS_PER_CHAT = 30
 MAX_TEXT = 500
 _usage_today = {"day": date.today(), "turns": 0}
+
+# Tracing: every bot turn is appended to traces/<conversation_id>.jsonl — the guest
+# message (or [SYSTEM] event), every tool call with its arguments and result, the
+# reply, and that conversation's entries in the store afterwards. Enough to copy a
+# bad conversation into eval/conversations.json and replay it.
+# Holds guest names/phones: traces/ is gitignored. On Render's free tier the disk is
+# wiped on restart, so download a trace (GET /api/trace/<id>) soon after a bug.
+TRACE_DIR = Path(os.environ.get("TRACE_DIR", ROOT / "traces"))
 
 _client = None
 
@@ -115,13 +127,67 @@ def page():
     return FileResponse(Path(__file__).parent / "index.html")
 
 
+def trace_path(conversation_id):
+    """traces/<id>.jsonl. The id comes from the browser, so only safe characters
+    reach the file name (no '../' tricks)."""
+    safe = re.sub(r"[^A-Za-z0-9_-]", "_", str(conversation_id))[:80] or "unknown"
+    return TRACE_DIR / f"{safe}.jsonl"
+
+
+def to_plain(block):
+    """A message content block as plain JSON: SDK objects (text / tool_use) or our dicts (tool_result)."""
+    if isinstance(block, dict):
+        return block
+    if hasattr(block, "model_dump"):
+        return block.model_dump(exclude_none=True)
+    return str(block)
+
+
+def steps_of(new_messages):
+    """What happened inside one run_turn, in order: tool calls, their results, the text."""
+    steps = []
+    for m in new_messages:
+        content = m["content"]
+        if isinstance(content, str):
+            continue                       # the input message itself; logged separately
+        for b in map(to_plain, content):
+            kind = b.get("type") if isinstance(b, dict) else None
+            if kind == "tool_use":
+                steps.append({"tool_call": b.get("name"), "args": b.get("input")})
+            elif kind == "tool_result":
+                steps.append({"tool_result": b.get("content")})
+            elif kind == "text":
+                steps.append({"text": b.get("text")})
+    return steps
+
+
+def write_trace(conversation_id, text, new_messages, reply, started):
+    """Append one record per bot turn. Never lets a logging problem break the chat."""
+    try:
+        record = {
+            "time": started.isoformat(timespec="seconds"),
+            "seconds": round((datetime.now() - started).total_seconds(), 2),
+            "conversation_id": conversation_id,
+            "input": text,
+            "steps": steps_of(new_messages),
+            "reply": reply,
+            "store_after": [e for e in STORE if e.get("conversation_id") == conversation_id],
+        }
+        TRACE_DIR.mkdir(parents=True, exist_ok=True)
+        with trace_path(conversation_id).open("a", encoding="utf-8") as f:
+            f.write(json.dumps(record, ensure_ascii=False, default=str) + "\n")
+    except Exception as e:                 # noqa: BLE001 — tracing must not take the bot down
+        print(f"trace failed: {e!r}")
+
+
 def bot_turn(conversation_id, text):
     """Add one user-role message to a conversation and let the agent answer it.
     Used for guest messages AND for [SYSTEM] events from the manager."""
     conversation = SESSIONS.setdefault(conversation_id, [])
     now = datetime.now()
+    start = len(conversation)
     conversation.append({"role": "user", "content": text})
-    return agent.run_turn(
+    reply = agent.run_turn(
         client=get_client(),
         messages=conversation,
         system=agent.build_system_prompt(RESTAURANT, now),
@@ -131,6 +197,8 @@ def bot_turn(conversation_id, text):
         now=now,
         conversation_id=conversation_id,
     )
+    write_trace(conversation_id, text, conversation[start:], reply, now)
+    return reply
 
 
 @app.post("/api/chat")
@@ -179,6 +247,15 @@ def manager_action(request_id: int, body: ManagerAction):
 @app.get("/api/requests")
 def requests_for_manager():
     return STORE
+
+
+@app.get("/api/trace/{conversation_id}")
+def trace(conversation_id: str):
+    """All trace records of one conversation (behind the access code like the rest of /api)."""
+    path = trace_path(conversation_id)
+    if not path.exists():
+        return []
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
 
 
 @app.post("/api/reset")
