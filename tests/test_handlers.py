@@ -756,3 +756,29 @@ def test_hours_is_in_the_topic_enum():
                                "required": ["topic"]}}]
     topics = handlers.with_faq_topics(tools, r)[0]["input_schema"]["properties"]["topic"]["enum"]
     assert "hours" in topics
+
+
+# ---------- changing a booking the manager already confirmed ----------
+# Bug from the demo (Nov 30): the guest changed a confirmed booking (5 -> 7
+# guests) and it stayed "confirmed" — the manager never saw the change, and the
+# manager panel had no buttons for it. A change to a confirmed booking must go
+# back to "pending" so the manager approves it again.
+
+def test_update_on_a_confirmed_booking_goes_back_to_pending():
+    store = []
+    handlers.submit_request(good_booking(), RESTAURANT, store)
+    store[0]["status"] = "confirmed"          # what manager.confirm leaves
+    handlers.update_request({"request_id": 1, "party_size": 7}, RESTAURANT, store)
+    assert store[0]["party_size"] == 7
+    assert store[0]["status"] == "pending"
+    assert store[0]["updated"] is True
+
+
+def test_rejected_change_to_a_confirmed_booking_keeps_it_confirmed():
+    store = []
+    handlers.submit_request(good_booking(), RESTAURANT, store)
+    store[0]["status"] = "confirmed"
+    before = copy.deepcopy(store)
+    result = handlers.update_request({"request_id": 1, "party_size": 17}, RESTAURANT, store)
+    assert result.startswith("ERROR")
+    assert store == before                    # a bad change must not un-confirm it

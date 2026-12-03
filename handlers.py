@@ -130,7 +130,7 @@ def update_request(args, restaurant, store, now=None):
                 return f"ERROR: {'; '.join(errors)}"
             else:
                 entry.update(booking_copy)
-                if entry["status"] == "suggested":
+                if entry["status"] == "suggested" or entry["status"] == "confirmed":
                     entry["status"] = "pending"
                     entry.pop("suggested_time", None)
                 entry["updated"] = True
