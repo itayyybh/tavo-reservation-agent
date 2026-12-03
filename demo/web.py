@@ -23,10 +23,14 @@ Then open http://127.0.0.1:8000  (with DEMO_CODE set in .env, enter that code)
 
 Hosting: start command  uvicorn demo.web:app --host 0.0.0.0 --port $PORT
 env vars: ANTHROPIC_API_KEY, DEMO_CODE (optional: DAILY_TURN_LIMIT, TRACE_DIR)
+WhatsApp: WA_TOKEN, WA_PHONE_NUMBER_ID, WA_VERIFY_TOKEN (optional: WA_APP_SECRET, WA_API_VERSION)
+Webhook URL for Meta: https://<your host>/webhook
 
 Tracing: each bot turn is appended to traces/<conversation_id>.jsonl (see write_trace).
 The 'הורדת לוג' button downloads the current conversation's trace.
 """
+import hashlib
+import hmac
 import json
 import os
 import re
@@ -36,15 +40,17 @@ from datetime import datetime
 from pathlib import Path
 
 import anthropic
+import httpx
 from dotenv import load_dotenv
-from fastapi import FastAPI, Request
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi import BackgroundTasks, FastAPI, Request
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from pydantic import BaseModel
 
 import agent
 import handlers
 import manager
 import notify
+import whatsapp
 
 ROOT = Path(__file__).resolve().parent.parent
 load_dotenv(ROOT / ".env")
@@ -72,6 +78,21 @@ _usage_today = {"day": date.today(), "turns": 0}
 # Holds guest names/phones: traces/ is gitignored. On Render's free tier the disk is
 # wiped on restart, so download a trace (GET /api/trace/<id>) soon after a bug.
 TRACE_DIR = Path(os.environ.get("TRACE_DIR", ROOT / "traces"))
+
+# WhatsApp Cloud API (step 10). All values come from .env / Render Environment.
+#   WA_TOKEN            access token (Meta app → WhatsApp → API Setup)
+#   WA_PHONE_NUMBER_ID  the number's ID — not the phone number itself
+#   WA_VERIFY_TOKEN     any string you choose; the same one goes in Meta's webhook settings
+#   WA_APP_SECRET       optional: App settings → Basic → App secret. When set, every
+#                       webhook POST must carry Meta's signature, so nobody else can
+#                       fake guest messages into the bot.
+WA_TOKEN = os.environ.get("WA_TOKEN", "")
+WA_PHONE_NUMBER_ID = os.environ.get("WA_PHONE_NUMBER_ID", "")
+WA_VERIFY_TOKEN = os.environ.get("WA_VERIFY_TOKEN", "")
+WA_APP_SECRET = os.environ.get("WA_APP_SECRET", "")
+WA_API_VERSION = os.environ.get("WA_API_VERSION", "v23.0")
+WA_SEEN = set()     # message ids already handled (whatsapp.first_time) — Meta retries
+WA_CHATS = set()    # conversation ids that came from WhatsApp (the guest's phone number)
 
 _client = None
 
@@ -240,8 +261,86 @@ def manager_action(request_id: int, body: ManagerAction):
     if not take_daily_turn():
         return {"result": result, "notified": None}
     notification = bot_turn(conversation_id, notify.event_message(entry))
-    OUTBOX.setdefault(conversation_id, []).append(notification)   # shown on the guest's own page
+    if conversation_id in WA_CHATS:
+        send_whatsapp(conversation_id, notification)                # guest is on WhatsApp
+    else:
+        OUTBOX.setdefault(conversation_id, []).append(notification)   # shown on the guest's own page
     return {"result": result, "notified": notification, "conversation_id": conversation_id}
+
+
+# ---------- WhatsApp webhook ----------
+# Lives outside /api on purpose: Meta can't send the demo access code.
+# The guest's phone number ("from") is the conversation_id, so every booking the
+# bot submits carries it, and manager decisions find their way back to that chat.
+
+def send_whatsapp(to, text):
+    """Send one text message through the Cloud API. Returns True on success."""
+    if not (WA_TOKEN and WA_PHONE_NUMBER_ID):
+        print("whatsapp: WA_TOKEN / WA_PHONE_NUMBER_ID not set, not sending")
+        return False
+    url = f"https://graph.facebook.com/{WA_API_VERSION}/{WA_PHONE_NUMBER_ID}/messages"
+    try:
+        r = httpx.post(url, json=whatsapp.build_reply(to, text),
+                       headers={"Authorization": f"Bearer {WA_TOKEN}"}, timeout=15)
+    except httpx.HTTPError as e:
+        print(f"whatsapp: send failed: {e!r}")
+        return False
+    if r.status_code >= 300:
+        print(f"whatsapp: send failed {r.status_code}: {r.text[:300]}")
+        return False
+    return True
+
+
+def signature_ok(raw_body, header):
+    """Meta signs each POST: 'sha256=' + HMAC-SHA256(app secret, raw body)."""
+    if not WA_APP_SECRET:
+        return True                        # not configured (local testing)
+    expected = "sha256=" + hmac.new(WA_APP_SECRET.encode(), raw_body, hashlib.sha256).hexdigest()
+    return hmac.compare_digest(expected, header or "")
+
+
+@app.get("/webhook")
+def webhook_verify(request: Request):
+    """Meta checks the URL once when you save it: echo hub.challenge if our token matches."""
+    q = request.query_params
+    if (WA_VERIFY_TOKEN and q.get("hub.mode") == "subscribe"
+            and secrets.compare_digest(q.get("hub.verify_token", ""), WA_VERIFY_TOKEN)):
+        return PlainTextResponse(q.get("hub.challenge", ""))
+    return PlainTextResponse("forbidden", status_code=403)
+
+
+def answer_whatsapp(sender, text):
+    """One guest message → one bot turn → the reply back on WhatsApp."""
+    if TURNS.get(sender, 0) >= MAX_TURNS_PER_CHAT or not take_daily_turn():
+        reply = f"לא נוכל לענות כאן כרגע. אפשר להתקשר אלינו: {RESTAURANT['phone']}"
+    else:
+        TURNS[sender] = TURNS.get(sender, 0) + 1
+        try:
+            reply = bot_turn(sender, text[:MAX_TEXT])
+        except Exception as e:             # noqa: BLE001 — the guest still gets an answer
+            print(f"whatsapp: bot turn failed: {e!r}")
+            reply = f"משהו השתבש אצלנו. אפשר להתקשר אלינו: {RESTAURANT['phone']}"
+    if reply:
+        send_whatsapp(sender, reply)
+
+
+@app.post("/webhook")
+async def webhook_receive(request: Request, background: BackgroundTasks):
+    """Answer Meta with 200 at once (slow answers make it retry), then let the bot
+    work in the background. Retries that still arrive are dropped by first_time."""
+    raw = await request.body()
+    if not signature_ok(raw, request.headers.get("x-hub-signature-256")):
+        return PlainTextResponse("bad signature", status_code=403)
+    try:
+        payload = json.loads(raw)
+    except ValueError:
+        return PlainTextResponse("ok")     # not JSON: nothing to do, don't make Meta retry
+    for msg in whatsapp.parse_incoming(payload):
+        if not whatsapp.first_time(msg["id"], WA_SEEN):
+            continue
+        WA_CHATS.add(msg["from"])
+        background.add_task(answer_whatsapp, msg["from"], msg["text"])
+    return PlainTextResponse("ok")
 
 
 @app.get("/api/requests")
