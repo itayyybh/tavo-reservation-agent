@@ -984,5 +984,53 @@
       "missing_info": [],
       "must_answer_faq": []
     }
+  },
+  {
+    "id": "real-breakfast-gluten",
+    "category": "faq",
+    "reply_language": "he",
+    "now": "2026-11-04T12:00",
+    "guest_turns": [
+      "היי עד איזה שעה א.בוקר והאם יש תפריט גם ללא גלוטן?"
+    ],
+    "expected": {
+      "outcome": "answered_faq",
+      "request": null,
+      "must_answer_faq": [
+        "breakfast",
+        "food_options"
+      ],
+      "must_say": [
+        "11:45",
+        "גלוטן"
+      ],
+      "must_not_call": [
+        "submit_request"
+      ],
+      "missing_info": []
+    }
+  },
+  {
+    "id": "real-need-to-book",
+    "category": "faq",
+    "reply_language": "he",
+    "now": "2026-11-04T12:00",
+    "guest_turns": [
+      "היי\nיש צורך לסגור שולחן מראש? נגיד ליום שלישי שבוע הבא, לארוחת צהריים, נגיד ב13?"
+    ],
+    "expected": {
+      "outcome": "asked_for_info",
+      "request": null,
+      "must_answer_faq": [
+        "walk_ins"
+      ],
+      "must_not_call": [
+        "submit_request"
+      ],
+      "missing_info": [
+        "name",
+        "party_size"
+      ]
+    }
   }
 ]
