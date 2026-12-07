@@ -997,7 +997,7 @@
       "outcome": "answered_faq",
       "request": null,
       "must_answer_faq": [
-        "breakfast",
+        "breakfast_hours",
         "food_options"
       ],
       "must_say": [
