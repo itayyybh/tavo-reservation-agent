@@ -134,6 +134,7 @@ def submit_request(args, restaurant, store, now=None, conversation_id=None):
 
 
 def update_request(args, restaurant, store, now=None, conversation_id=None):
+    allowList = ["name", "date", "time", "party_size", "zone", "notes"]
     req_id = args.get("request_id", "")
     if not req_id:
         return "ERROR: no id found on the request"
@@ -143,7 +144,7 @@ def update_request(args, restaurant, store, now=None, conversation_id=None):
             if entry["type"] == "booking" and req_id == entry["id"]:
                 booking_copy = entry.copy()
                 for field in args:
-                    if field != "request_id":
+                    if field in allowList:
                         booking_copy[field] = args[field]
                 errors = validate_booking(booking_copy, restaurant, now=now)
                 if errors:

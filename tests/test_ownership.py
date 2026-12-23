@@ -134,6 +134,57 @@ def test_run_tool_checks_ownership_on_accept_suggestion():
     assert store == before
 
 
+# ---------- the model can only change booking fields ----------
+# update_request copies fields from args onto the booking. Only the fields
+# the update_request tool offers may change:
+#     name, date, time, party_size, zone, notes
+# Anything else the model sends (status, conversation_id, id, type,
+# suggested_time, updated, ...) is IGNORED: no error, and the allowed
+# fields in the same call still update. Status and owner belong to code.
+
+def test_model_cannot_set_the_status():
+    # ("confirmed" happens to be reset to pending by the confirmed -> pending
+    #  rule, so test with a status that rule doesn't touch.)
+    store = two_guests()
+    handlers.update_request(
+        {"request_id": 1, "party_size": 4, "status": "declined"},
+        RESTAURANT, store, conversation_id="c1",
+    )
+    assert store[0]["status"] == "pending"
+    assert store[0]["party_size"] == 4          # the real change still applied
+
+
+def test_model_cannot_give_a_booking_to_another_conversation():
+    store = two_guests()
+    handlers.update_request(
+        {"request_id": 1, "party_size": 4, "conversation_id": "c2"},
+        RESTAURANT, store, conversation_id="c1",
+    )
+    assert store[0]["conversation_id"] == "c1"
+
+
+def test_model_cannot_change_id_or_type():
+    store = two_guests()
+    handlers.update_request(
+        {"request_id": 1, "party_size": 4, "id": 7, "type": "cancellation"},
+        RESTAURANT, store, conversation_id="c1",
+    )
+    assert store[0]["id"] == 1
+    assert store[0]["type"] == "booking"
+
+
+def test_every_tool_field_can_still_change():
+    store = two_guests()
+    change = {"name": "רון", "date": "2026-11-06", "time": "21:00",
+              "party_size": 5, "zone": "smoking", "notes": "יום הולדת"}
+    result = handlers.update_request(
+        {"request_id": 1, **change}, RESTAURANT, store, conversation_id="c1"
+    )
+    assert not result.startswith("ERROR"), result
+    for field, value in change.items():
+        assert store[0][field] == value
+
+
 # ---------- without a conversation_id (CLI, old tests) ----------
 
 def test_no_conversation_id_means_no_check():
