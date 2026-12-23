@@ -5,12 +5,31 @@ import copy
 
 DATE_PATTERN = r"^\d{4}-\d{2}-\d{2}$"
 TIME_PATTERN = r"^\d{2}:\d{2}$"
-DAY_TRANSLATIOS = {"sunday": "ראשון", "monday": "שני", "tuesday": "שלישי", "wednesday": "רביעי", "thursday": "חמישי", "friday": "שישי", "saturday": "שבת"}
+DAY_TRANSLATIOS = {
+    "sunday": "ראשון",
+    "monday": "שני",
+    "tuesday": "שלישי",
+    "wednesday": "רביעי",
+    "thursday": "חמישי",
+    "friday": "שישי",
+    "saturday": "שבת",
+}
+
 
 def hours_sentence(opening_hours):
     result = []
-    for day in ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']:
-        result.append(f"{DAY_TRANSLATIOS[day]} {opening_hours[day]["open"]} - {opening_hours[day]["close"]}")
+    for day in [
+        "sunday",
+        "monday",
+        "tuesday",
+        "wednesday",
+        "thursday",
+        "friday",
+        "saturday",
+    ]:
+        result.append(
+            f"{DAY_TRANSLATIOS[day]} {opening_hours[day]["open"]} - {opening_hours[day]["close"]}"
+        )
     return "שעות פתיחה: " + ", ".join(result) + "."
 
 
@@ -114,27 +133,28 @@ def submit_request(args, restaurant, store, now=None, conversation_id=None):
         return f"Request #{args_copy["id"]} sent to the manager status: pending,  tell the guest you'll update them once it's confirmed"
 
 
-def update_request(args, restaurant, store, now=None):
+def update_request(args, restaurant, store, now=None, conversation_id=None):
     req_id = args.get("request_id", "")
     if not req_id:
         return "ERROR: no id found on the request"
 
     for entry in store:
-        if entry["type"] == "booking" and req_id == entry["id"]:
-            booking_copy = entry.copy()
-            for field in args:
-                if field != "request_id":
-                    booking_copy[field] = args[field]
-            errors = validate_booking(booking_copy, restaurant, now=now)
-            if errors:
-                return f"ERROR: {'; '.join(errors)}"
-            else:
-                entry.update(booking_copy)
-                if entry["status"] == "suggested" or entry["status"] == "confirmed":
-                    entry["status"] = "pending"
-                    entry.pop("suggested_time", None)
-                entry["updated"] = True
-                return f"request #{entry["id"]} updated, status: pending, tell the guest the change was sent to the manager and tell the guest they will be updated once it's confirmed"
+        if entry["conversation_id"] == conversation_id or conversation_id is None:
+            if entry["type"] == "booking" and req_id == entry["id"]:
+                booking_copy = entry.copy()
+                for field in args:
+                    if field != "request_id":
+                        booking_copy[field] = args[field]
+                errors = validate_booking(booking_copy, restaurant, now=now)
+                if errors:
+                    return f"ERROR: {'; '.join(errors)}"
+                else:
+                    entry.update(booking_copy)
+                    if entry["status"] == "suggested" or entry["status"] == "confirmed":
+                        entry["status"] = "pending"
+                        entry.pop("suggested_time", None)
+                    entry["updated"] = True
+                    return f"request #{entry["id"]} updated, status: pending, tell the guest the change was sent to the manager and tell the guest they will be updated once it's confirmed"
 
     return "ERROR: entry not found"
 
@@ -164,18 +184,21 @@ def submit_cancellation(args, store, conversation_id=None):
         store.append(valid)
         return f"Cancellation request #{valid["id"]}  sent to the manager, status: pending, tell the guest you'll update them once the request is confirmed"
 
-def accept_suggestion(args, store):
+
+def accept_suggestion(args, store, conversation_id=None):
     if not args.get("request_id"):
         return "ERROR: no id"
     for entry in store:
-        if entry.get("id", "") == args["request_id"]:
-            if entry["status"] == "suggested":
-                entry["time"] = entry["suggested_time"]
-                entry.pop("suggested_time")
-                entry["status"] = "confirmed"
-                return f"request #{entry["id"]} confirmed"
-            return f"ERROR: status is {entry["status"]}, not suggested"
+        if entry["conversation_id"] == conversation_id or conversation_id is None:
+            if entry.get("id", "") == args["request_id"]:
+                if entry["status"] == "suggested":
+                    entry["time"] = entry["suggested_time"]
+                    entry.pop("suggested_time")
+                    entry["status"] = "confirmed"
+                    return f"request #{entry["id"]} confirmed"
+                return f"ERROR: status is {entry["status"]}, not suggested"
     return "ERROR: request not found"
+
 
 def run_tool(name, args, restaurant, store, now=None, conversation_id=None):
     if name == "submit_request":
@@ -190,12 +213,10 @@ def run_tool(name, args, restaurant, store, now=None, conversation_id=None):
         return answer_faq(args, restaurant)
 
     elif name == "update_request":
-        return update_request(args, restaurant, store, now=now)
+        return update_request(args, restaurant, store, now=now, conversation_id=conversation_id)
 
     elif name == "accept_suggestion":
-        return accept_suggestion(args, store)
+        return accept_suggestion(args, store, conversation_id=conversation_id)
 
     else:
         return f"ERROR: unknown tool {name!r}"
-
-
