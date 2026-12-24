@@ -74,5 +74,5 @@ def load_all_messages(conn):
 
 
 def delete_messages(conn, conversation_id):
-    with conn.cursor as cur:
+    with conn.cursor() as cur:
         cur.execute("DELETE FROM messages WHERE conversation_id = %s", (conversation_id,))
