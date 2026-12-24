@@ -15,6 +15,25 @@ DAY_TRANSLATIOS = {
     "saturday": "שבת",
 }
 
+def date_valid(date):
+    if re.fullmatch(DATE_PATTERN, date):
+        try:
+            datetime.strptime(date, "%Y-%m-%d")
+            return True
+        except ValueError:
+            return False
+    return False
+
+def time_valid(time):
+    if re.fullmatch(TIME_PATTERN, time):
+        try:
+            datetime.strptime(time, "%H:%M")
+            return True
+        except ValueError: 
+            return False
+    return False
+
+
 
 def hours_sentence(opening_hours):
     result = []
@@ -65,16 +84,16 @@ def validate_booking(args, restaurant, now=None):
     errors = []
     required_fields = {"name", "date", "time", "party_size", "zone"}
     party_size = args.get("party_size")
-    date_ok = re.fullmatch(DATE_PATTERN, args.get("date", ""))
-    time_ok = re.fullmatch(TIME_PATTERN, args.get("time", ""))
+    date_ok = date_valid(args.get("date", ""))
+    time_ok = time_valid(args.get("time", ""))
 
     for field in required_fields:
         if field not in args:
             errors.append(f"{field} is missing")
     if not date_ok:
-        errors.append("date is not in the right pattern - YYYY-MM-DD")
+        errors.append("date is not a real date in YYYY-MM-DD")
     if not time_ok:
-        errors.append("time is not in the right pattern - HH:MM")
+        errors.append("time is not valid")
 
     if time_ok and date_ok:
         weekday = datetime.strptime(args["date"], "%Y-%m-%d").strftime("%A").lower()
@@ -167,12 +186,12 @@ def submit_cancellation(args, store, conversation_id=None):
         if field not in args:
             errors.append(f"{field} is missing")
 
-    if not re.fullmatch(DATE_PATTERN, args.get("date", "")):
-        errors.append("date is not in the right pattern - YYYY-MM-DD")
+    if not date_valid(args.get("date", "")):
+        errors.append("date is not a valid date in YYYY-MM-DD pattern")
 
     if "time" in args:
-        if not re.fullmatch(TIME_PATTERN, args.get("time", "")):
-            errors.append("time is not in the right pattern - HH:MM")
+        if not time_valid(args.get("time", "")):
+            errors.append("time is not valid")
 
     if errors:
         return f"ERROR: {"; ".join(errors)}"
