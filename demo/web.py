@@ -205,7 +205,7 @@ def bot_turn(conversation_id, text):
     """Add one user-role message to a conversation and let the agent answer it.
     Used for guest messages AND for [SYSTEM] events from the manager."""
     conversation = SESSIONS.setdefault(conversation_id, [])
-    now = datetime.now()
+    now = handlers.israel_now()
     start = len(conversation)
     conversation.append({"role": "user", "content": text})
     reply = agent.run_turn(
@@ -248,7 +248,7 @@ def manager_action(request_id: int, body: ManagerAction):
     elif body.action == "decline":
         result = manager.decline(STORE, request_id, reason=body.reason)
     elif body.action == "suggest":
-        result = manager.suggest_time(STORE, request_id, body.time, RESTAURANT, now=datetime.now())
+        result = manager.suggest_time(STORE, request_id, body.time, RESTAURANT, now=handlers.israel_now())
     else:
         result = f"ERROR: unknown action {body.action!r}"
     if result.startswith("ERROR"):

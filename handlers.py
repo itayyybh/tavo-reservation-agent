@@ -1,7 +1,8 @@
 import json
 import re
-from datetime import datetime
+from datetime import datetime, timezone
 import copy
+from zoneinfo import ZoneInfo
 
 DATE_PATTERN = r"^\d{4}-\d{2}-\d{2}$"
 TIME_PATTERN = r"^\d{2}:\d{2}$"
@@ -14,6 +15,8 @@ DAY_TRANSLATIOS = {
     "friday": "שישי",
     "saturday": "שבת",
 }
+
+
 
 def date_valid(date):
     if re.fullmatch(DATE_PATTERN, date):
@@ -219,6 +222,12 @@ def accept_suggestion(args, store, conversation_id=None):
                 return f"ERROR: status is {entry["status"]}, not suggested"
     return "ERROR: request not found"
 
+def israel_now(utc_now=None):
+    if utc_now is None:
+        utc_now = datetime.now(timezone.utc)
+
+    converted = utc_now.astimezone(ZoneInfo("Asia/Jerusalem"))
+    return converted.replace(tzinfo=None)
 
 def run_tool(name, args, restaurant, store, now=None, conversation_id=None):
     if name == "submit_request":

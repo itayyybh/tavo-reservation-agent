@@ -17,7 +17,7 @@ def load_path(path):
 tools = load_path(TOOLS_PATH)
 restaurant = load_path(RESTAURANT_PATH)
 tools = handlers.with_faq_topics(tools, restaurant)
-now = datetime.now()
+now = handlers.israel_now()
 system_prompt = agent.build_system_prompt(restaurant, now)
 
 store = []
@@ -28,7 +28,7 @@ while True:
   if guest_line == "quit":
     break
   conversation.append({"role": "user", "content": guest_line})
-  agent_line = agent.run_turn(messages=conversation, system=system_prompt, client=CLIENT, tools=tools, restaurant=restaurant, store=store, now=datetime.now())
+  agent_line = agent.run_turn(messages=conversation, system=system_prompt, client=CLIENT, tools=tools, restaurant=restaurant, store=store, now=handlers.israel_now())
   print(f"Bot: {agent_line}")
 print(store)
 
