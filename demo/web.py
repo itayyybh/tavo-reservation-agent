@@ -22,7 +22,9 @@ Run from the project root (with .venv active):
 Then open http://127.0.0.1:8000  (with DEMO_CODE set in .env, enter that code)
 
 Hosting: start command  uvicorn demo.web:app --host 0.0.0.0 --port $PORT
-env vars: ANTHROPIC_API_KEY, DEMO_CODE (optional: DAILY_TURN_LIMIT, TRACE_DIR)
+env vars: ANTHROPIC_API_KEY, DATABASE_URL, DEMO_CODE (optional: DAILY_TURN_LIMIT, TRACE_DIR)
+Storage: with DATABASE_URL set, requests and conversations are kept in Postgres (storage.py)
+and survive restarts. Without it everything lives in memory and a warning is printed.
 WhatsApp: WA_TOKEN, WA_PHONE_NUMBER_ID, WA_VERIFY_TOKEN (optional: WA_APP_SECRET, WA_API_VERSION)
 Webhook URL for Meta: https://<your host>/webhook
 
@@ -40,7 +42,6 @@ from datetime import datetime
 from pathlib import Path
 
 import anthropic
-import httpx
 from dotenv import load_dotenv
 from fastapi import BackgroundTasks, FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
@@ -50,6 +51,7 @@ import agent
 import handlers
 import manager
 import notify
+import storage
 import whatsapp
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -60,8 +62,21 @@ TOOLS = handlers.with_faq_topics(
     json.loads((ROOT / "data" / "tools.json").read_text(encoding="utf-8")), RESTAURANT
 )
 
-STORE = []      # the fake "database" the manager sees — shared by all chats
-SESSIONS = {}   # session id -> that chat's message history
+# Requests and conversations: loaded from Postgres at startup when DATABASE_URL is set,
+# saved after every change (see save()). Without it, memory only — lost on restart.
+DATABASE_URL = os.environ.get("DATABASE_URL", "")
+if DATABASE_URL:
+    DB = storage.connect(DATABASE_URL)
+    storage.init_db(DB)
+    STORE = storage.load_requests(DB)          # shared by all chats — the manager's list
+    SESSIONS = storage.load_all_messages(DB)   # session id -> that chat's message history
+    print(f"storage: Postgres — loaded {len(STORE)} requests, {len(SESSIONS)} conversations")
+else:
+    DB = None
+    STORE = []
+    SESSIONS = {}
+    print("storage: WARNING — DATABASE_URL is not set; requests and conversations "
+          "live in memory only and are lost on every restart")
 OUTBOX = {}     # session id -> notifications waiting for that guest's page
 TURNS = {}      # session id -> guest messages sent in that chat
 
@@ -201,6 +216,20 @@ def write_trace(conversation_id, text, new_messages, reply, started):
         print(f"trace failed: {e!r}")
 
 
+def save(conversation_id=None):
+    """Write the requests (and one conversation, if given) to Postgres. No-op without a DB.
+    A failed save is logged, not raised: the guest still gets a reply and the data is
+    still in memory — but the log line means it won't survive a restart."""
+    if DB is None:
+        return
+    try:
+        storage.save_requests(DB, STORE)
+        if conversation_id is not None and conversation_id in SESSIONS:
+            storage.save_messages(DB, conversation_id, SESSIONS[conversation_id])
+    except Exception as e:                 # noqa: BLE001 — saving must not take the bot down
+        print(f"storage: SAVE FAILED ({conversation_id}): {e!r}")
+
+
 def bot_turn(conversation_id, text):
     """Add one user-role message to a conversation and let the agent answer it.
     Used for guest messages AND for [SYSTEM] events from the manager."""
@@ -208,16 +237,19 @@ def bot_turn(conversation_id, text):
     now = handlers.israel_now()
     start = len(conversation)
     conversation.append({"role": "user", "content": text})
-    reply = agent.run_turn(
-        client=get_client(),
-        messages=conversation,
-        system=agent.build_system_prompt(RESTAURANT, now),
-        tools=TOOLS,
-        restaurant=RESTAURANT,
-        store=STORE,
-        now=now,
-        conversation_id=conversation_id,
-    )
+    try:
+        reply = agent.run_turn(
+            client=get_client(),
+            messages=conversation,
+            system=agent.build_system_prompt(RESTAURANT, now),
+            tools=TOOLS,
+            restaurant=RESTAURANT,
+            store=STORE,
+            now=now,
+            conversation_id=conversation_id,
+        )
+    finally:
+        save(conversation_id)   # even if the turn crashed after a request was submitted
     write_trace(conversation_id, text, conversation[start:], reply, now)
     return reply
 
@@ -253,6 +285,7 @@ def manager_action(request_id: int, body: ManagerAction):
         result = f"ERROR: unknown action {body.action!r}"
     if result.startswith("ERROR"):
         return {"result": result}
+    save()   # the decision is kept even if the guest isn't notified below
 
     entry = next(e for e in STORE if e["id"] == request_id)
     conversation_id = entry.get("conversation_id")
@@ -360,6 +393,11 @@ def trace(conversation_id: str):
 @app.post("/api/reset")
 def reset(s: Session):
     SESSIONS.pop(s.session_id, None)
+    if DB is not None:
+        try:
+            storage.delete_messages(DB, s.session_id)
+        except Exception as e:             # noqa: BLE001
+            print(f"storage: delete failed ({s.session_id}): {e!r}")
     OUTBOX.pop(s.session_id, None)
     TURNS.pop(s.session_id, None)
     return {"ok": True}
